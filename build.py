@@ -2903,12 +2903,12 @@ def backend_build(
                 "cp -r {} onnxruntime".format(onnxruntime_backend_src)
             )
         else:
-            # original branch: rocm10.2_changes
+            # ROCm 10.2 branch for r26.10 (release/r26.10 does not exist in any backend repo)
             cmake_script.gitclone(
                 "onnxruntime_backend",
-                "pre_verify_10.1",
+                "rocm10.2_r26.10",
                 be,
-                "https://github.com/TedThemistokleous/",
+                "https://github.com/AMD-Ecosystem/",
             )
         cmake_script.comment(
             "Patch ONNX Runtime ROCm backend templates so MIGraphX deb install pulls required ROCm deps"
