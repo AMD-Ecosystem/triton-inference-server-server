@@ -14,7 +14,8 @@ System requirements
 To use Triton Inference Server `26.10 <https://github.com/ROCm/triton-inference-server-server/tree/release/r26.10.amd0>`__, you need the following prerequisites:
 
 - **ROCm version:** 10.2.0
-- **Operating system:** Debian 12
+- **Host operating system:** Any Linux distribution supported by ROCm 10.2.0 and Docker
+- **Container operating system:** Debian 12 (ROCm 10.2.0 base image)
 - **GPU platform:** AMD Instinct™ MI300X, MI355X
 - **Python:** `3.12 <https://www.python.org/downloads/release/python-3129/>`__
 
