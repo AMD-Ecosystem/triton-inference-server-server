@@ -81,15 +81,15 @@ TensorFlow backend, which is based on r25.07.
 | Backend | [ROCm/triton-inference-server-backend](https://github.com/ROCm/triton-inference-server-backend) | `rocm10.2_r26.10` |
 | Third Party | [ROCm/triton-inference-server-third_party](https://github.com/ROCm/triton-inference-server-third_party) | `rocm10.2_r26.10` |
 | ONNX Runtime Backend | [AMD-Ecosystem/triton-inference-server-onnxruntime_backend](https://github.com/AMD-Ecosystem/triton-inference-server-onnxruntime_backend) | `rocm10.2_r26.10` |
-| MIGraphX plugin EP | [ffloresy/onnxruntime-ep-amdgpu](https://github.com/ffloresy/onnxruntime-ep-amdgpu) | `fix-output-name-remap` (still the 10.1 pin; ROCm 10.2 pin not yet set) |
+| MIGraphX plugin EP | [onnxruntime/onnxruntime-ep-amdgpu](https://github.com/onnxruntime/onnxruntime-ep-amdgpu) | commit `71e1b3d` ("Cleanup pad slice overhead" #148 on main; default in `build.py`, which also accepts a branch or tag) |
 | MIGraphX (source) | [ROCm/AMDMIGraphX](https://github.com/ROCm/AMDMIGraphX) | `remove_output_concats2` |
 | Python Backend | [ROCm/triton-inference-server-python_backend](https://github.com/ROCm/triton-inference-server-python_backend) | `rocm10.2_r26.10` |
 | Pytorch Backend | [ROCm/triton-inference-server-pytorch_backend](https://github.com/ROCm/triton-inference-server-pytorch_backend) | `rocm10.2_r26.10` |
 | Tensorflow Backend | [AMD-Ecosystem/triton-inference-server-tensorflow_backend](https://github.com/AMD-Ecosystem/triton-inference-server-tensorflow_backend/tree/rocm10.2_r25.07) | `rocm10.2_r25.07` |
 | TensorFlow ROCm image | local Docker image | `localhost/debian12_rocm10.2.0_tensorflow` |
 
-Override the plugin EP with `--migraphx-ep-repo` / `--migraphx-ep-branch` if you
-need the upstream EP instead of the name-remap fork.
+Override the plugin EP with `--migraphx-ep-repo` / `--migraphx-ep-branch`, for example
+`--migraphx-ep-branch=main` to follow the branch tip.
 
 ## Build Triton Inference Server (ROCm 10.2, Debian 12) — this branch
 
@@ -208,7 +208,7 @@ python3 build.py \
 **Build options explained:**
 - `--enable-rocm`: Enable ROCm support
 - `--linux-distro=debian`: Use `localhost/debian12_rocm10.2.0-py312`
-- `--backend=onnxruntime`: ONNX Runtime + MIGraphX plugin EP (`fix-output-name-remap` by default)
+- `--backend=onnxruntime`: ONNX Runtime + MIGraphX plugin EP (commit `71e1b3d` of `onnxruntime-ep-amdgpu` by default)
 - `--backend=python`: Python backend
 - `--backend=pytorch`: PyTorch backend
 - `--backend=tensorflow`: TensorFlow backend (needs Step 2)
