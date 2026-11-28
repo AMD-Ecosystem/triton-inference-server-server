@@ -46,3 +46,21 @@ docker build \
 echo ""
 
 docker images | grep -E "${IMAGE}" || true
+
+# The TensorFlow GPU test needs the GPU devices, which `docker build` cannot see,
+# so run it in a container with them passed through.
+if [ "${RUN_TF_REPRO_DURING_BUILD:-1}" = "1" ]; then
+  echo ""
+  echo "=============================================================="
+  echo "Running TensorFlow GPU test in ${IMAGE} (${ROCM_GFX_ARCHS})"
+  echo "=============================================================="
+  # Use host GIDs: the image may not define a `render` group by name.
+  docker run --rm \
+    --device=/dev/kfd \
+    --device=/dev/dri \
+    --group-add "$(stat -c %g /dev/kfd)" \
+    --group-add "$(getent group video | cut -d: -f3)" \
+    --security-opt seccomp=unconfined \
+    "${IMAGE}" \
+    /usr/local/bin/test_tensorflow_rocm_gpu.sh
+fi
