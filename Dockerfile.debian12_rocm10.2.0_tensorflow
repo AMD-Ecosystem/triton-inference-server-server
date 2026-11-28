@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 #
 # Debian 12 + ROCm 10.2.0 (ROCm Core SDK / TheRock) TensorFlow build/test image (standalone)
 # Builds everything from scratch (no dependency on prebuilt localhost base images).
@@ -136,13 +137,14 @@ RUN curl -fsSL -o /usr/local/bin/bazel \
 ENV ROCM_PATH=/opt/rocm
 ENV HIP_PATH=/opt/rocm
 ENV PATH=/opt/rocm/bin:${PATH}
-ENV LD_LIBRARY_PATH=/opt/rocm/lib:${LD_LIBRARY_PATH:-}
+ENV LD_LIBRARY_PATH=/opt/rocm/lib
 ENV CMAKE_POLICY_VERSION_MINIMUM=3.5
 
 # Copy build-and-test helper script into the image.
 COPY scripts/repro_tensorflow_rocm_build_test.sh /usr/local/bin/repro_tensorflow_rocm_build_test.sh
+COPY scripts/test_tensorflow_rocm_gpu.sh /usr/local/bin/test_tensorflow_rocm_gpu.sh
 COPY patches/tensorflow_tritonapi_build_develop-upstream_adjusted.patch /workspace/patches/tensorflow_tritonapi_build_develop-upstream_adjusted.patch
-RUN chmod +x /usr/local/bin/repro_tensorflow_rocm_build_test.sh
+RUN chmod +x /usr/local/bin/repro_tensorflow_rocm_build_test.sh /usr/local/bin/test_tensorflow_rocm_gpu.sh
 
 # Sensible defaults; script allows overrides via env vars.
 ENV TF_REPO=https://github.com/ROCm/tensorflow-upstream.git
@@ -158,11 +160,18 @@ ENV TF_ROCM_AMDGPU_TARGETS=${ROCM_GFX_ARCHS}
 ENV TF_CLANG_PATH=/usr/lib/llvm-19/bin/clang
 ENV TF_PATCH_FILE=/workspace/patches/tensorflow_tritonapi_build_develop-upstream_adjusted.patch
 
-# Run full TensorFlow ROCm build + GPU test during docker build.
+# Run the full TensorFlow ROCm build during docker build.
 # Set RUN_TF_REPRO_DURING_BUILD=0 at build time to skip this step.
+# The GPU test is skipped here (no /dev/kfd in docker build); run
+# /usr/local/bin/test_tensorflow_rocm_gpu.sh with `docker run` instead.
+# Cache mounts persist the Bazel cache and TensorFlow checkout on this host across
+# builds; they are not part of the image. The wheel is installed into
+# /opt/tf-test-venv inside this same step.
 ARG RUN_TF_REPRO_DURING_BUILD=1
-RUN if [ "${RUN_TF_REPRO_DURING_BUILD}" = "1" ]; then \
-      /usr/local/bin/repro_tensorflow_rocm_build_test.sh; \
+RUN --mount=type=cache,target=/root/.cache/bazel,sharing=locked \
+    --mount=type=cache,target=/workspace/tensorflow-upstream,sharing=locked \
+    if [ "${RUN_TF_REPRO_DURING_BUILD}" = "1" ]; then \
+      TF_RUN_GPU_TEST=0 /usr/local/bin/repro_tensorflow_rocm_build_test.sh; \
     else \
       echo "Skipping TensorFlow repro during docker build"; \
     fi
@@ -172,7 +181,9 @@ RUN if [ "${RUN_TF_REPRO_DURING_BUILD}" = "1" ]; then \
 # defaults to /usr/local/lib/python3.12/dist-packages/tensorflow. Bazel leaves
 # the wheel's libraries under its external cache (the path has a hash), so
 # copy them to that stable location.
-RUN set -eux; \
+RUN --mount=type=cache,target=/root/.cache/bazel,sharing=locked \
+    --mount=type=cache,target=/workspace/tensorflow-upstream,sharing=locked \
+    set -eux; \
     cd /workspace/tensorflow-upstream; \
     output_base="$(bazel info output_base)"; \
     tf_src="${output_base}/external/python_3_12_x86_64-unknown-linux-gnu/lib/python3.12/site-packages/tensorflow"; \

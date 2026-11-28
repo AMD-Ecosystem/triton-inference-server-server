@@ -12,6 +12,9 @@ TF_PYTHON_VERSION="${TF_PYTHON_VERSION:-3.12}"
 TF_ROCM_AMDGPU_TARGETS="${TF_ROCM_AMDGPU_TARGETS:-gfx908,gfx90a,gfx942,gfx950,gfx1030,gfx1100,gfx1101,gfx1102,gfx1200,gfx1201}"
 TF_CLANG_PATH="${TF_CLANG_PATH:-/usr/lib/llvm-19/bin/clang}"
 TF_PATCH_FILE="${TF_PATCH_FILE:-/workspace/patches/tensorflow_tritonapi_build_develop-upstream_adjusted.patch}"
+TF_TEST_VENV="${TF_TEST_VENV:-/opt/tf-test-venv}"
+# Set to 0 where no GPU is visible (e.g. inside `docker build`).
+TF_RUN_GPU_TEST="${TF_RUN_GPU_TEST:-1}"
 
 echo "== TensorFlow ROCm reproduce script =="
 echo "Repo:   ${TF_REPO}"
@@ -126,52 +129,38 @@ if [ -z "${PY312}" ] || [ ! -x "${PY312}" ]; then
   exit 1
 fi
 
+# The venv must not depend on Bazel's output base: the Dockerfile keeps that directory in a
+# cache mount, so it is not part of the image. Copy the hermetic interpreter out of it.
+PY_ROOT="$(dirname "$(dirname "${PY312}")")"
+TF_PY_RUNTIME="${TF_PY_RUNTIME:-/opt/tf-python${TF_PYTHON_VERSION}}"
+rm -rf "${TF_PY_RUNTIME}"
+cp -a "${PY_ROOT}" "${TF_PY_RUNTIME}"
+PY_RUNTIME="${TF_PY_RUNTIME}/bin/python${TF_PYTHON_VERSION}"
+if [ ! -x "${PY_RUNTIME}" ]; then
+  echo "ERROR: copied interpreter missing: ${PY_RUNTIME}"
+  exit 1
+fi
+if find "${TF_PY_RUNTIME}" -lname "*/.cache/bazel/*" | grep -q .; then
+  echo "ERROR: ${TF_PY_RUNTIME} still contains symlinks into the Bazel output base"
+  exit 1
+fi
+"${PY_RUNTIME}" -c 'import sys; print("Runtime Python:", sys.version)'
+
 # Install into a throwaway venv, never into Bazel's hermetic interpreter: Bazel's build
 # tools (e.g. the TF API extractor) run on that interpreter, and an installed `tensorflow`
 # package shadows the source tree and breaks later builds with circular-import errors.
-TEST_VENV=/tmp/tf-test-venv
-rm -rf "${TEST_VENV}"
-"${PY312}" -m venv "${TEST_VENV}"
-TEST_PY="${TEST_VENV}/bin/python"
-"${TEST_PY}" -m pip install --upgrade pip
-"${TEST_PY}" -m pip install --upgrade "${WHEEL_PATH}"
+rm -rf "${TF_TEST_VENV}"
+"${PY_RUNTIME}" -m venv "${TF_TEST_VENV}"
+"${TF_TEST_VENV}/bin/python" -m pip install --upgrade pip
+"${TF_TEST_VENV}/bin/python" -m pip install --upgrade "${WHEEL_PATH}"
 
-cd "${TF_WORKDIR}"
+echo "Wheel location: ${TF_WORKDIR}/tensorflow-upstream/${WHEEL_PATH}"
+echo "Test venv:      ${TF_TEST_VENV}"
 
-# The hermetic-ROCm build links against ROCm Core SDK system deps (e.g.
-# librocm_sysdeps_drm.so.2) that live outside /opt/rocm/lib. Only set this for the test:
-# changing LD_LIBRARY_PATH before `bazel build` changes action keys and forces a rebuild.
-export LD_LIBRARY_PATH="/opt/rocm/lib/rocm_sysdeps/lib:${LD_LIBRARY_PATH:-}"
-
-"${TEST_PY}" - <<'PY'
-import sys
-import tensorflow as tf
-
-# Fail loudly on a CPU-only build instead of reporting success.
-if not tf.sysconfig.get_build_info().get("is_rocm_build", False):
-    print("ERROR: installed TensorFlow is not a ROCm build (is_rocm_build=False)")
-    sys.exit(1)
-
-# Query the list of physical GPU devices
-gpus = tf.config.list_physical_devices("GPU")
-
-# Print the total count
-print(f"Number of GPUs available: {len(gpus)}")
-
-if not gpus:
-    print("ERROR: TensorFlow sees no GPUs")
-    sys.exit(1)
-
-# Optionally, list their details
-for i, gpu in enumerate(gpus):
-    print(f"GPU {i}: {gpu}")
-
-# Smoke test: run a kernel on the GPU, not just enumerate it.
-with tf.device("/GPU:0"):
-    a = tf.random.normal([1024, 1024])
-    b = tf.matmul(a, a)
-print(f"GPU matmul ran on {b.device}")
-PY
+if [ "${TF_RUN_GPU_TEST}" = "1" ]; then
+  TF_TEST_VENV="${TF_TEST_VENV}" "$(dirname "${BASH_SOURCE[0]}")/test_tensorflow_rocm_gpu.sh"
+else
+  echo "Skipping GPU test (TF_RUN_GPU_TEST=${TF_RUN_GPU_TEST})"
+fi
 
 echo "Repro completed successfully."
-echo "Wheel location: ${TF_WORKDIR}/tensorflow-upstream/${WHEEL_PATH}"
