@@ -2905,10 +2905,10 @@ def backend_build(
         else:
             # ROCm 10.2 branch for r26.10 (release/r26.10 does not exist in any backend repo)
             cmake_script.gitclone(
-                "onnxruntime_backend",
+                "triton-inference-server-onnxruntime_backend",
                 "rocm10.2_r26.10",
                 be,
-                "https://github.com/AMD-Ecosystem/",
+                "https://github.com/AMD-Ecosystem",
             )
         cmake_script.comment(
             "Patch ONNX Runtime ROCm backend templates so MIGraphX deb install pulls required ROCm deps"
