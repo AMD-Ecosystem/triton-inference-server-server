@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Build the Debian 12 + ROCm 10.1.0 TensorFlow repro image, then run the
+# Build the Debian 12 + ROCm 10.2.0 TensorFlow repro image, then run the
 # TensorFlow build in a container with host-persisted state so retries are
 # incremental instead of re-cloning and recompiling from scratch.
 #
@@ -37,7 +37,7 @@ BUILD_IMAGE="${TF_BUILD_IMAGE:-${IMAGE}_buildenv}"
 
 if [ "${SKIP_IMAGE_BUILD:-0}" != "1" ]; then
   echo "== Building ${IMAGE} (TensorFlow step deferred to container run) =="
-  RUN_TF_REPRO_DURING_BUILD=0 ./scripts/build_debian12_rocm_101_tensorflow.sh
+  RUN_TF_REPRO_DURING_BUILD=0 ./scripts/build_debian12_rocm_102_tensorflow.sh
   docker tag "${IMAGE}" "${BUILD_IMAGE}"
 elif ! docker image inspect "${BUILD_IMAGE}" >/dev/null 2>&1; then
   if [ "$(docker image inspect -f '{{if .Config.Labels}}{{index .Config.Labels "tf.packaged"}}{{end}}' "${IMAGE}" 2>/dev/null)" = "true" ]; then
