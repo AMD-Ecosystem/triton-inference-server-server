@@ -148,9 +148,11 @@ RUN chmod +x /usr/local/bin/repro_tensorflow_rocm_build_test.sh /usr/local/bin/t
 
 # Sensible defaults; script allows overrides via env vars.
 ENV TF_REPO=https://github.com/ROCm/tensorflow-upstream.git
-# TensorFlow 2.23.0: the develop-upstream commit the Triton patch is tested
-# against (2026-11-17). develop-upstream moves, so pin the commit.
-ENV TF_BRANCH=dfd08c71c73b4b5738f9e98f3463439b6bd2366f
+# TensorFlow 2.23.0-dev0: the develop-upstream commit (merge-261119-6) this
+# image is built and GPU-tested from. develop-upstream moves, so pin the commit.
+# The earlier pin dfd08c71 builds host tools (nasm) that need libc++.so.1 at
+# run time, which this image does not provide.
+ENV TF_BRANCH=16c35109405e3067774063f49ee5db5e3747d1d5
 ENV TF_WORKDIR=/workspace
 ENV TF_PYTHON_VERSION=3.12
 
