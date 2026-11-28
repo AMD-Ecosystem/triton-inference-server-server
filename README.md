@@ -161,12 +161,12 @@ SKIP_IMAGE_BUILD=1 ./scripts/run_tf_build_volume.sh 2>&1 | tee ~/tf_build.log
 ```
 
 When the build succeeds, the script calls `scripts/package_tf_wheel_image.sh`, which
-unpacks the wheel's `tensorflow/` package into `localhost/debian12_rocm10.1.0_tensorflow`
+unpacks the wheel's `tensorflow/` package into `localhost/debian12_rocm10.2.0_tensorflow`
 at the path the Triton TensorFlow backend copies `libtensorflow_cc.so.2` and
 `libtensorflow_framework.so.2` from. **Step 3 (`build.py --backend=tensorflow`) needs
 this**; without it the backend build fails with `Could not find the file .../tensorflow/libtensorflow_cc.so.2
 in container tensorflow_backend_tflib`. The clean build environment is kept as
-`localhost/debian12_rocm10.1.0_tensorflow_buildenv`. To repackage after a build without
+`localhost/debian12_rocm10.2.0_tensorflow_buildenv`. To repackage after a build without
 rerunning it: `./scripts/package_tf_wheel_image.sh`.
 
 The container is named `tf-rocm-build`; follow it with `docker logs -f tf-rocm-build`
@@ -182,7 +182,7 @@ override); keep them when changing the build command.
 
 **GPU target note:** the TensorFlow Dockerfile currently sets
 `TF_ROCM_AMDGPU_TARGETS=gfx942` for a faster validation build. Restore the full
-target list in `Dockerfile.debian12_rocm10.1.0_tensorflow` if you need other
+target list in `Dockerfile.debian12_rocm10.2.0_tensorflow` if you need other
 architectures.
 
 ### Step 3 — build `tritonserver`
