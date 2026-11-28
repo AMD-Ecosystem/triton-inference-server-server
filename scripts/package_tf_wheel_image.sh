@@ -22,7 +22,7 @@
 
 set -euo pipefail
 
-TF_FINAL_IMAGE="${TF_FINAL_IMAGE:-localhost/debian12_rocm10.1.0_tensorflow}"
+TF_FINAL_IMAGE="${TF_FINAL_IMAGE:-localhost/debian12_rocm10.2.0_tensorflow}"
 TF_BUILD_IMAGE="${TF_BUILD_IMAGE:-${TF_FINAL_IMAGE}_buildenv}"
 TF_HOST_WORKSPACE="${TF_HOST_WORKSPACE:-$HOME/tf-workspace}"
 TF_HOST_BAZEL_CACHE="${TF_HOST_BAZEL_CACHE:-$HOME/.cache/bazel-tf}"

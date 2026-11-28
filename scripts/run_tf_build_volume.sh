@@ -21,7 +21,7 @@
 
 set -euo pipefail
 
-IMAGE="localhost/debian12_rocm10.1.0_tensorflow"
+IMAGE="localhost/debian12_rocm10.2.0_tensorflow"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TF_HOST_WORKSPACE="${TF_HOST_WORKSPACE:-$HOME/tf-workspace}"
 TF_HOST_BAZEL_CACHE="${TF_HOST_BAZEL_CACHE:-$HOME/.cache/bazel-tf}"

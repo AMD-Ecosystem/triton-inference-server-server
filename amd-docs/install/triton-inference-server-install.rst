@@ -11,10 +11,10 @@ Triton Inference Server on ROCm installation
 System requirements
 ====================================================================
 
-To use Triton Inference Server `25.12 <https://github.com/ROCm/triton-inference-server-server/tree/release/r25.12%2Bamd.1>`__, you need the following prerequisites:
+To use Triton Inference Server `26.10 <https://github.com/ROCm/triton-inference-server-server/tree/release/r26.10.amd0>`__, you need the following prerequisites:
 
-- **ROCm version:** `7.2.0 <https://rocm.docs.amd.com/en/docs-7.2.0/>`__
-- **Operating system:** Ubuntu 24.04
+- **ROCm version:** 10.2.0
+- **Operating system:** Debian 12
 - **GPU platform:** AMD Instinct™ MI300X, MI355X
 - **Python:** `3.12 <https://www.python.org/downloads/release/python-3129/>`__
 
@@ -35,7 +35,7 @@ Docker is the recommended method to set up a Triton Inference Server environment
 as it avoids dependency conflicts.  The tested, prebuilt image includes Triton Inference Server, Python, 
 ROCm, and all other requirements.
 
-1. Pull the Docker image; this docker image is built on Ubuntu 24.04 and ROCm 7.2.0 with ONNX runtime and Python backends enabled.
+1. Pull the Docker image; this docker image is built on Debian 12 and ROCm 10.2.0 with ONNX runtime and Python backends enabled.
 
    .. code-block:: bash
 
@@ -80,9 +80,9 @@ Triton Inference Server on ROCm can be run directly by setting up a Docker conta
 
    .. code-block:: bash
       
-      git clone -b rocm7.2_r25.12 https://github.com/ROCm/triton-inference-server-server.git
+      git clone -b rocm10.2_r26.10 https://github.com/ROCm/triton-inference-server-server.git
       cd triton-inference-server-server
-      bash scripts/build_ubuntu24.04_rocm_72_base.sh
+      bash scripts/build_debian12_rocm_102_base.sh
 
 2. Build the Docker image.
    
@@ -101,14 +101,14 @@ Triton Inference Server on ROCm can be run directly by setting up a Docker conta
       --endpoint=http \
       --backend=onnxruntime \
       --backend=python \
-      --linux-distro=ubuntu
+      --linux-distro=debian
 
 3. Ensure your build options are set as follows:
 
    - ``--enable-rocm``: Enable ROCm support.
    - ``--endpoint``: Build with HTTP and gRPC endpoints.
    - ``--backend=onnxruntime`` / ``--backend=python``: Build backends into the server.
-   - ``--linux-distro``: Build on Ubuntu 24.04.
+   - ``--linux-distro``: Build on Debian 12.
 
 4. The above settings build a Triton server with both ONNX Runtime and Python backends enabled.
 After the build completes, you can run the Docker container using the same command shown in the

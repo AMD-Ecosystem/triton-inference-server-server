@@ -2903,7 +2903,7 @@ def backend_build(
                 "cp -r {} onnxruntime".format(onnxruntime_backend_src)
             )
         else:
-            # original branch: rocm10.1_changes
+            # original branch: rocm10.2_changes
             cmake_script.gitclone(
                 "onnxruntime_backend",
                 "pre_verify_10.1",
