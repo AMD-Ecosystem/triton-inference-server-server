@@ -37,6 +37,20 @@ fi
 
 cd tensorflow-upstream
 git fetch --all --tags
+# A patch applied by a previous run (possibly an older version of the patch)
+# blocks switching commits, so restore the files it modifies and remove the
+# files it adds. Any other local change still makes the checkout fail rather
+# than being discarded.
+if [ -f "${TF_PATCH_FILE}" ]; then
+  echo "Restoring files touched by ${TF_PATCH_FILE} before checkout"
+  for f in $(sed -n 's#^+++ b/##p' "${TF_PATCH_FILE}"); do
+    if git ls-files --error-unmatch -- "${f}" >/dev/null 2>&1; then
+      git checkout -- "${f}"
+    else
+      rm -f -- "${f}"
+    fi
+  done
+fi
 git checkout "${TF_BRANCH}"
 
 # Patch is required: a missing patch would silently produce an unpatched build.
