@@ -2903,10 +2903,10 @@ def backend_build(
                 "cp -r {} onnxruntime".format(onnxruntime_backend_src)
             )
         else:
-            # ROCm 10.2 branch for r26.10 (release/r26.10 does not exist in any backend repo)
+            # rocm10.1.0_r25.12 carries the MIGraphX persistent-input GPU staging fix.
             cmake_script.gitclone(
                 "triton-inference-server-onnxruntime_backend",
-                "rocm10.2_r26.10",
+                "rocm10.1.0_r25.12",
                 be,
                 "https://github.com/AMD-Ecosystem",
             )
