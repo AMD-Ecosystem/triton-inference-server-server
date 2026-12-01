@@ -19,13 +19,13 @@ Features and use cases
 
 .. note::
 
-  The ROCm port of Triton Inference Server is under active development, and some features are not yet available. 
-  For the most up-to-date feature support, refer to the ``README`` in the 
+  The ROCm port of Triton Inference Server is under active development, and some features are not yet available.
+  For the most up-to-date feature support, refer to the ``README`` in the
   `https://github.com/AMD-Ecosystem/triton-inference-server-server <https://github.com/AMD-Ecosystem/triton-inference-server-server>`__ repository.
 
 Triton Inference Server provides the following key features:
 
-- **Multi-Framework Backends:** Serve models from multiple frameworks using multiple backends, 
+- **Multi-Framework Backends:** Serve models from multiple frameworks using multiple backends,
   including ROCm-enabled backends on AMD Instinct GPUs, with CPU and GPU execution.
 
 - **Dynamic and Sequence Batching:** Automatically batch individual requests to

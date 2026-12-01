@@ -23,8 +23,8 @@ delivering efficient inference across all supported model types and frameworks o
 
 .. note::
 
-  The ROCm port of Triton Inference Server is under active development, and some features are not yet available. 
-  For the most up-to-date feature support, refer to the ``README`` in the 
+  The ROCm port of Triton Inference Server is under active development, and some features are not yet available.
+  For the most up-to-date feature support, refer to the ``README`` in the
   `https://github.com/AMD-Ecosystem/triton-inference-server-server <https://github.com/AMD-Ecosystem/triton-inference-server-server>`__ repository.
 
 Triton Inference Server is part of the `AMD LLM Extension toolkit

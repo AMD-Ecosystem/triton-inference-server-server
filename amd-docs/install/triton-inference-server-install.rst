@@ -35,7 +35,7 @@ Use a prebuilt Docker image with Triton Inference Server pre-installed
 --------------------------------------------------------------------------------------
 
 Docker is the recommended method to set up a Triton Inference Server environment for model serving,
-as it avoids dependency conflicts.  The tested, prebuilt image includes Triton Inference Server, Python, 
+as it avoids dependency conflicts.  The tested, prebuilt image includes Triton Inference Server, Python,
 ROCm, and all other requirements.
 
 1. Pull the Docker image; this docker image is built on Debian 12 and ROCm 10.2.0 with ONNX runtime and Python backends enabled.
@@ -82,15 +82,15 @@ Triton Inference Server on ROCm can be run directly by setting up a Docker conta
 1. Clone the `https://github.com/AMD-Ecosystem/triton-inference-server-server <https://github.com/AMD-Ecosystem/triton-inference-server-server>`__ repository and enter the directory.
 
    .. code-block:: bash
-      
+
       git clone -b rocm10.2_r26.10 https://github.com/AMD-Ecosystem/triton-inference-server-server.git
       cd triton-inference-server-server
       bash scripts/build_debian12_rocm_102_py312_base.sh
 
 2. Build the Docker image.
-   
+
    .. code-block:: bash
-      
+
       cd triton-inference-server-server
       python3 build.py \
       --no-container-pull \
