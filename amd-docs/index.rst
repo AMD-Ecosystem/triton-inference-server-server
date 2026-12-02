@@ -43,6 +43,10 @@ The Triton Inference Server public repository is located at `https://github.com/
 
     * :doc:`Run a Triton Inference Server example <examples/triton-inference-server-examples>`
 
+  .. grid-item-card:: Reference
+
+    * :doc:`MIGraphX configuration reference <reference/triton-inference-server-migraphx-config>`
+
 To contribute to the documentation, refer to
 `Contributing to Triton Inference Server <https://github.com/AMD-Ecosystem/triton-inference-server-server/blob/main/CONTRIBUTING.md>`__.
 
