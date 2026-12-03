@@ -17,9 +17,14 @@ subtrees:
   - file: examples/triton-inference-server-examples.rst
     title: Run a Triton Inference Server example
 
+- caption: Reference
+  entries:
+  - file: reference/triton-inference-server-migraphx-config.rst
+    title: MIGraphX configuration reference
+
 - caption: About
   entries:
-  - url: https://github.com/ROCm/triton-inference-server-server/blob/amd-integration/CONTRIBUTING.md
+  - url: https://github.com/AMD-Ecosystem/triton-inference-server-server/blob/amd-integration/CONTRIBUTING.md
     title: Contribute to Triton Inference Server
   - file: about/license.rst
     title: License
