@@ -141,7 +141,6 @@ MI325X, MI350X, and MI355X GPUs.
      - Yes
      - No
      - Not included in the all-in-one image because of PyTorch version dependency conflicts.
-       A separate image might be released.
 
 The following limitations apply to this release:
 
