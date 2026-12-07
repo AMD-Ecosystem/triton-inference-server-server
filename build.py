@@ -463,8 +463,13 @@ def cmake_repoagent_enable(name, flag):
 
 
 def cmake_repoagent_extra_args():
-    # For now there is no extra args for repo-agents
+    # Repo agents fetch repo-core at FLAGS-selected tag. In ROCm builds that
+    # tag exists only in the bind-mounted local sources, so pass the same
+    # FETCHCONTENT_SOURCE_DIR_* overrides the core and backends use.
     args = []
+    for k, v in EXTRA_CORE_CMAKE_FLAGS.items():
+        if k.startswith("FETCHCONTENT_SOURCE_DIR_"):
+            args.append('"-D{}={}"'.format(k, v))
     return args
 
 
