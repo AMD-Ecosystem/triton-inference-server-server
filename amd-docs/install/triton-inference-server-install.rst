@@ -14,7 +14,7 @@ System requirements
 To use Triton Inference Server `26.10 <https://github.com/AMD-Ecosystem/triton-inference-server-server/tree/release/r26.10.amd0>`__, you need the following prerequisites:
 
 - **ROCm version:** `10.2.0 <https://rocm.docs.amd.com/en/docs-10.2.0/>`__
-- **Container operating system:** `Debian 12 with ROCm 10.2.0 <https://rocm.docs.amd.com/en/docs-10.2.0/install/rocm.html?fam=instinct&os=debian&debian-ver=12&w=compute&i=pkgman>`__. The prebuilt image includes this operating system. Use the installation guide when building the base image from source.
+- **Container operating system:** `Debian 12 with ROCm 10.2.0 <https://rocm.docs.amd.com/en/docs-10.2.0/install/rocm.html?fam=instinct&os=debian&debian-ver=12&w=compute&i=pkgman>`__. The prebuilt image includes this operating system. Use the linked ROCm installation guide when building the base image from source.
 - **GPU platform:** AMD Instinct™ MI300X, MI325X, MI350X, MI355X
 - **ONNX Runtime:** `1.29.0 <https://rocm.docs.amd.com/projects/ai-ecosystem/en/latest/inference/onnxruntime.html#install-onnx-runtime-for-rocm>`__
 - **MIGraphX EP:** `1.0.0+rocm10.2.0 <https://rocm.docs.amd.com/projects/ai-ecosystem/en/latest/inference/onnxruntime.html#install-onnx-runtime-using-pip>`__

@@ -8,7 +8,7 @@
 Run a Triton Inference Server example
 ********************************************************************
 
-This example shows how to deploy and run a simple ONNX model using Triton Inference Server ONNX runtime backend MIGraphX execution provider on AMD Instinct MI300X, MI325X, MI350X, or MI355X GPUs.
+This example shows how to deploy and run a simple ONNX model using the Triton Inference Server ONNX Runtime backend with the MIGraphX execution provider on AMD Instinct MI300X, MI325X, MI350X, or MI355X GPUs.
 
 1. Prepare a Triton model repository with a simple ONNX model.
 
@@ -148,4 +148,4 @@ This example shows how to deploy and run a simple ONNX model using Triton Infere
 
    For the MIGraphX environment variables and model cache behavior, see :ref:`triton-inference-server-migraphx-configuration`.
 
-3. Use the python script or ``perf_analyzer`` tool from the `https://github.com/AMD-Ecosystem/triton-inference-server-server <https://github.com/AMD-Ecosystem/triton-inference-server-server>`__ repository to send client requests for end-to-end benchmark tests.
+3. Use the Python script or ``perf_analyzer`` tool from the `https://github.com/AMD-Ecosystem/triton-inference-server-server <https://github.com/AMD-Ecosystem/triton-inference-server-server>`__ repository to send client requests for end-to-end benchmark tests.
