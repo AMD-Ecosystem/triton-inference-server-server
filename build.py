@@ -4102,6 +4102,14 @@ if __name__ == "__main__":
                 )
             )
 
+    # ROCm builds always include the checksum repo agent. Its .so is installed
+    # into /opt/tritonserver/repoagents, which the release docs promise; without
+    # it, models that request the agent fail to load.
+    if FLAGS.enable_rocm and not any(
+        ra.split(":")[0] == "checksum" for ra in FLAGS.repoagent
+    ):
+        FLAGS.repoagent.append("checksum")
+
     # Initialize map of repo agents to build and repo-tag for each.
     repoagents = {}
     for be in FLAGS.repoagent:
