@@ -135,5 +135,5 @@ provider and its parameters for each model, and the environment variables config
 the whole server. You can combine them in the same deployment. For example, a model configuration that also sets
 ``cuda { graphs: true }`` can run with ``ORT_MIGRAPHX_HIP_GRAPH_ENABLE=1`` set in the environment.
 
-If a model configuration doesn't specify an execution accelerator, ONNX Runtime uses the default CPU execution
+If a model configuration doesn't set ``gpu_execution_accelerator``, ONNX Runtime uses the default CPU execution
 provider.

@@ -121,8 +121,8 @@ MI325X, MI350X, and MI355X GPUs.
    * - ONNX Runtime
      - Yes
      - Yes
-     - Runs on AMD Instinct GPUs using the MIGraphX execution provider. If a model configuration doesn't specify
-       an execution accelerator, ONNX Runtime uses the default CPU execution provider. For configuration details,
+     - Runs on AMD Instinct GPUs using the MIGraphX execution provider. If a model configuration doesn't set
+       ``gpu_execution_accelerator``, ONNX Runtime uses the default CPU execution provider. For configuration details,
        see :ref:`triton-inference-server-migraphx-configuration`.
    * - Python
      - Yes
