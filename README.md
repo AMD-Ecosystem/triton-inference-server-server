@@ -58,7 +58,7 @@ This repository contains ROCm-enabled builds of Triton Inference Server for AMD 
 
 - **ONNX Runtime Backend** - Done
 - **Python Backend** - Done
-- **vLLM Backend** - Done on the ROCm 7.2.3 release (`rocm7.2.3_r25.12`); not part of the default ROCm 10.2 Debian 12 build (see the note after the build command)
+- **vLLM Backend** - Not supported in this release (ROCm 10.2 Debian 12 all-in-one build; see the note after the build command). Available on the ROCm 7.2.3 release (`rocm7.2.3_r25.12`)
 - **PyTorch Backend**  - Done
 - **Tensorflow Backend** - Done
 

@@ -138,13 +138,14 @@ MI325X, MI350X, and MI355X GPUs.
      - Based on the Triton Inference Server r25.07 TensorFlow backend, which is the latest upstream release.
        To build the backend from source, see :ref:`build-triton-inference-server-rocm-docker-image`.
    * - vLLM
-     - Yes
      - No
-     - Not included in the all-in-one image because of PyTorch version dependency conflicts.
+     - No
+     - Not supported in this release. It is not included in the all-in-one image because of PyTorch version
+       dependency conflicts.
 
 The following limitations apply to this release:
 
-- **vLLM image:** The all-in-one image doesn't include the vLLM backend.
+- **vLLM backend:** Not supported in this release, and not included in the all-in-one image.
 - **MIGraphX settings:** The ``ORT_MIGRAPHX_*`` and ``MIGRAPHX_*`` environment variables apply only to ONNX Runtime
   models that use the MIGraphX execution provider. They don't apply to PyTorch or TensorFlow models.
 - **Operating system:** ROCm builds of Triton Inference Server target Debian 12 only.

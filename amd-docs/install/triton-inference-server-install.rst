@@ -48,8 +48,8 @@ ROCm, and all other requirements.
 
    .. note::
 
-     The vLLM backend is supported, but it is not included in this image because of PyTorch version dependency
-     conflicts. For more information, see :ref:`triton-inference-server-backends`.
+     The vLLM backend isn't supported in this release. It is not included in this image because of PyTorch version
+     dependency conflicts. For more information, see :ref:`triton-inference-server-backends`.
 
 2. Start a Docker container using the image.
 
@@ -124,7 +124,14 @@ and a supported AMD Instinct GPU.
    Compiling TensorFlow takes hours. For a persistent build that you can retry, see
    :ref:`triton-inference-server-incremental-tensorflow-build`.
 
-4. Build the Triton Inference Server Docker image.
+4. Build the Triton Inference Server Docker image. The command uses the following options:
+
+   - ``--enable-rocm``: Enable ROCm support.
+   - ``--endpoint``: Build with HTTP and gRPC endpoints.
+   - ``--backend=onnxruntime``: Build the ONNX Runtime backend with the MIGraphX execution provider.
+   - ``--backend=python``, ``--backend=pytorch``, and ``--backend=tensorflow``: Build the Python, PyTorch, and
+     TensorFlow backends into the server.
+   - ``--linux-distro=debian``: Build on Debian 12 using the ``localhost/debian12_rocm10.2.0-py312`` image.
 
    .. code-block:: bash
 
@@ -144,22 +151,14 @@ and a supported AMD Instinct GPU.
       --backend=tensorflow \
       --linux-distro=debian
 
-5. Ensure your build options are set as follows:
-
-   - ``--enable-rocm``: Enable ROCm support.
-   - ``--endpoint``: Build with HTTP and gRPC endpoints.
-   - ``--backend=onnxruntime``: Build the ONNX Runtime backend with the MIGraphX execution provider.
-   - ``--backend=python`` / ``--backend=pytorch`` / ``--backend=tensorflow``: Build the Python, PyTorch, and
-     TensorFlow backends into the server.
-   - ``--linux-distro=debian``: Build on Debian 12 using the ``localhost/debian12_rocm10.2.0-py312`` image.
-
-6. The above settings build a Triton server with the ONNX Runtime, Python, PyTorch, and TensorFlow backends enabled.
+5. The above settings build a Triton server with the ONNX Runtime, Python, PyTorch, and TensorFlow backends enabled.
    After the build completes, you can run the Docker container using the same command shown in the
    :ref:`using-docker-with-triton-inference-server-pre-installed` section.
 
    .. note::
 
-     The ``--backend=vllm`` option is not part of this build flow, and these instructions don't cover it.
+     The vLLM backend isn't supported in this release, so the ``--backend=vllm`` option is not part of this build
+     flow, and these instructions don't cover it.
 
 .. _triton-inference-server-incremental-tensorflow-build:
 

@@ -9,8 +9,7 @@ MIGraphX configuration reference
 ********************************************************************
 
 The Triton Inference Server ONNX Runtime backend runs models on AMD Instinct GPUs through the MIGraphX execution provider.
-An execution provider is a pluggable component of ONNX Runtime that runs a model on specific hardware. The
-MIGraphX execution provider is similar to the CUDA and TensorRT execution providers.
+An execution provider is a pluggable component of ONNX Runtime that runs a model on specific hardware.
 This page describes the environment variables, model cache behavior, and model configuration settings that control
 MIGraphX when it runs in Triton Inference Server.
 
