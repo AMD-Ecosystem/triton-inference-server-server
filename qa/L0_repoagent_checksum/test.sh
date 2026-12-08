@@ -44,7 +44,7 @@ RET=0
 run_server
 if [ "$SERVER_PID" == "0" ]; then
     set +e
-    grep "'identity_int32': Mismatched MD5 hash for file 1/libtriton_identity.so" $SERVER_LOG
+    grep "'identity_int32': Mismatched MD5 hash for file 1/model.py" $SERVER_LOG
     if [ $? -ne 0 ]; then
         echo -e "\n***\n*** Failed. Expected error on mismatched MD5 hash\n***"
         cat $SERVER_LOG
@@ -61,7 +61,7 @@ fi
 
 # Set correct md5sum
 (cd models/identity_int32 && \
-    model_hash=$(md5sum 1/libtriton_identity.so | cut -d' ' -f 1); sed -i "s/invalid_checksum/${model_hash}/" config.pbtxt
+    model_hash=$(md5sum 1/model.py | cut -d' ' -f 1); sed -i "s/invalid_checksum/${model_hash}/" config.pbtxt
 )
 
 # Server should run successfully
