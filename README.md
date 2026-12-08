@@ -180,10 +180,10 @@ ROCm build or sees no GPUs.
 passes the `rocm_clang_hermetic` flags explicitly (plus libc++ and a clang warning
 override); keep them when changing the build command.
 
-**GPU target note:** the TensorFlow Dockerfile currently sets
-`TF_ROCM_AMDGPU_TARGETS=gfx942` for a faster validation build. Restore the full
-target list in `Dockerfile.debian12_rocm10.2.0_tensorflow` if you need other
-architectures.
+**GPU target note:** the TensorFlow Dockerfile sets
+`TF_ROCM_AMDGPU_TARGETS=gfx942,gfx950`, so a single image supports both gfx942
+(MI300X, MI325X) and gfx950 (MI350X, MI355X). You don't need separate images for
+each architecture.
 
 ### Step 3 — build `tritonserver`
 

@@ -62,9 +62,6 @@ ROCm, and all other requirements.
       --group-add video \
       --ipc=host \
       -it \
-      -p 8000:8000 \
-      -p 8001:8001 \
-      -p 8002:8002 \
       --net=host \
       -e ORT_MIGRAPHX_MODEL_CACHE_PATH=/migraphx_cache \
       -e ORT_MIGRAPHX_CACHE_PATH=/migraphx_cache \
@@ -218,9 +215,9 @@ Keep the following in mind when using this build:
 - In this TensorFlow tree, ``--config=rocm`` expands only to ``no_tfrt`` and silently produces a CPU-only wheel.
   ``repro_tensorflow_rocm_build_test.sh`` passes the ``rocm_clang_hermetic`` flags explicitly, along with libc++ and a
   clang warning override. Keep these flags when you change the build command.
-- The ``Dockerfile.debian12_rocm10.2.0_tensorflow`` file sets ``TF_ROCM_AMDGPU_TARGETS=gfx942`` for a faster
-  validation build. To build TensorFlow for other architectures, such as ``gfx950`` (MI350X, MI355X), restore the full
-  target list in that file.
+- The ``Dockerfile.debian12_rocm10.2.0_tensorflow`` file sets ``TF_ROCM_AMDGPU_TARGETS=gfx942,gfx950``, so a single
+  image supports both ``gfx942`` (MI300X, MI325X) and ``gfx950`` (MI350X, MI355X) GPUs. You don't need to build
+  separate images for each architecture.
 
 Test the Triton Inference Server installation
 ======================================================================================

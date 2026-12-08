@@ -134,9 +134,6 @@ This example shows how to deploy and run a simple ONNX model using the Triton In
         --device=/dev/kfd --device=/dev/dri \
         --group-add video \
         --ipc=host \
-        -p 8000:8000 \
-        -p 8001:8001 \
-        -p 8002:8002 \
         -e ORT_MIGRAPHX_MODEL_CACHE_PATH=/migraphx_cache \
         -e ORT_MIGRAPHX_CACHE_PATH=/migraphx_cache \
         -v $PWD/model_repository:/models \
