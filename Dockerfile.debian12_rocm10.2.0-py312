@@ -16,6 +16,13 @@ FROM ${BASE_IMAGE}
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
 
+# The parent image predates these Debian fixes: libpam (CVE-2025-6020) and
+# libzstd (CVE-2026-124851). Upgrade just these packages.
+RUN apt-get update && \
+    apt-get install -y --only-upgrade --no-install-recommends \
+        libpam0g libpam-modules libpam-modules-bin libpam-runtime libzstd1 && \
+    rm -rf /var/lib/apt/lists/*
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
         wget \
@@ -33,15 +40,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         uuid-dev \
     && rm -rf /var/lib/apt/lists/*
 
+# Build in /tmp so the cleanup below removes the source tree. The WORKDIR
+# (/workspace) would otherwise keep the source, the .tgz, and the CPython test
+# suite's bundled setuptools wheel in the image.
 ARG PYTHON_VERSION=3.12.7
-RUN wget -q "https://www.python.org/ftp/python/${PYTHON_VERSION}/Python-${PYTHON_VERSION}.tgz" \
+RUN cd /tmp \
+    && wget -q "https://www.python.org/ftp/python/${PYTHON_VERSION}/Python-${PYTHON_VERSION}.tgz" \
     && tar -xzf "Python-${PYTHON_VERSION}.tgz" \
     && cd "Python-${PYTHON_VERSION}" \
     && ./configure --prefix=/usr/local --enable-shared --with-ensurepip=install \
     && make -j"$(nproc)" \
     && make altinstall \
+    && rm -rf /usr/local/lib/python3.12/test \
     && cd / \
-    && rm -rf "Python-${PYTHON_VERSION}" "Python-${PYTHON_VERSION}.tgz" \
+    && rm -rf "/tmp/Python-${PYTHON_VERSION}" "/tmp/Python-${PYTHON_VERSION}.tgz" \
     && echo /usr/local/lib > /etc/ld.so.conf.d/python312.conf \
     && ldconfig \
     && ln -sfn /usr/local/bin/python3.12 /usr/local/bin/python3 \
@@ -50,6 +62,16 @@ RUN wget -q "https://www.python.org/ftp/python/${PYTHON_VERSION}/Python-${PYTHON
     && ln -sfn /usr/local/bin/pip3.12 /usr/local/bin/pip \
     && python3 --version \
     && python3 -c 'import sys; assert sys.version_info[:2] == (3, 12)'
+
+# Debian's python3.11 (kept beside 3.12) ships setuptools 69.5.1, which has
+# CVE-2024-6345 and CVE-2025-47273 fixed in 78.1.1. Upgrade it, and drop the
+# Debian setuptools wheel (66.1.1, no fixed Debian build). python3.11-venv
+# depends on that wheel and goes with it; the default python3 is 3.12, which
+# has its own venv module.
+RUN /usr/bin/python3.11 -m pip install -q --upgrade "setuptools>=78.1.1" && \
+    apt-get remove -y python3-setuptools-whl && \
+    apt-get autoremove -y && \
+    rm -rf /var/lib/apt/lists/*
 
 # python3 is 3.12 here, so these cp312 wheels do not land on Debian's Python 3.11.
 RUN python3 -m pip install -q \

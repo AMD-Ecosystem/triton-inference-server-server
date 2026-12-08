@@ -1,0 +1,37 @@
+name: "py_identity"
+backend: "python"
+max_batch_size: 0
+input [
+  {
+    name: "INPUT0"
+    data_type: TYPE_INT32
+    dims: [ -1 ]
+  }
+]
+output [
+  {
+    name: "OUTPUT0"
+    data_type: TYPE_INT32
+    dims: [ -1 ]
+  }
+]
+instance_group [
+  {
+    count: 1
+    kind : KIND_CPU
+  }
+]
+model_repository_agents
+{
+  agents [
+    {
+      name: "checksum",
+      parameters [
+        {
+          key: "MD5:1/model.py",
+          value: "invalid_checksum"
+        }
+      ]
+    }
+  ]
+}

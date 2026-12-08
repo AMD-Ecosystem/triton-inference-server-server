@@ -463,8 +463,13 @@ def cmake_repoagent_enable(name, flag):
 
 
 def cmake_repoagent_extra_args():
-    # For now there is no extra args for repo-agents
+    # Repo agents fetch repo-core at FLAGS-selected tag. In ROCm builds that
+    # tag exists only in the bind-mounted local sources, so pass the same
+    # FETCHCONTENT_SOURCE_DIR_* overrides the core and backends use.
     args = []
+    for k, v in EXTRA_CORE_CMAKE_FLAGS.items():
+        if k.startswith("FETCHCONTENT_SOURCE_DIR_"):
+            args.append('"-D{}={}"'.format(k, v))
     return args
 
 
@@ -4101,6 +4106,14 @@ if __name__ == "__main__":
                     ", ".join(not_enabled)
                 )
             )
+
+    # ROCm builds always include the checksum repo agent. Its .so is installed
+    # into /opt/tritonserver/repoagents, which the release docs promise; without
+    # it, models that request the agent fail to load.
+    if FLAGS.enable_rocm and not any(
+        ra.split(":")[0] == "checksum" for ra in FLAGS.repoagent
+    ):
+        FLAGS.repoagent.append("checksum")
 
     # Initialize map of repo agents to build and repo-tag for each.
     repoagents = {}
