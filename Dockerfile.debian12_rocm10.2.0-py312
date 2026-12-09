@@ -17,13 +17,17 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
 
 # The parent image predates these Debian fixes: libpam (CVE-2025-6020),
-# libzstd (CVE-2026-124851) and linux-libc-dev (kernel header CVEs, fixed in
-# 6.1.194-1; pulled in by libc6-dev, not installed directly). Upgrade just
-# these packages.
+# libzstd (CVE-2026-124851), linux-libc-dev (kernel header CVEs, fixed in
+# 6.1.194-1; pulled in by libc6-dev, not installed directly), glibc
+# (CVE-2026-136270, fixed in 2.36-9+deb12u15) and dbus (CVE-2026-143951, fixed
+# in 1.14.10-1~deb12u2). Upgrade just these packages.
 RUN apt-get update && \
     apt-get install -y --only-upgrade --no-install-recommends \
         libpam0g libpam-modules libpam-modules-bin libpam-runtime libzstd1 \
-        linux-libc-dev && \
+        linux-libc-dev \
+        libc6 libc-bin libc6-dev libc-dev-bin libc-l10n locales \
+        dbus dbus-bin dbus-daemon dbus-session-bus-common \
+        dbus-system-bus-common libdbus-1-3 && \
     rm -rf /var/lib/apt/lists/*
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
