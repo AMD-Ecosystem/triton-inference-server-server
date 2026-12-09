@@ -80,6 +80,13 @@ RUN /usr/bin/python3.11 -m pip install -q --upgrade "setuptools>=78.1.1" && \
     apt-get autoremove -y && \
     rm -rf /var/lib/apt/lists/*
 
+# pip ships a CycloneDX SBOM (pip/_vendor/bom.cdx.json) that lists the
+# setuptools 70.3.0 it vendors for pkg_resources. Image scanners read it as an
+# installed setuptools 70.3.0 and report CVE-2025-47273. That CVE is in
+# setuptools.package_index, which pip does not vendor, and the installed
+# setuptools is newer. The file is metadata only, so drop it.
+RUN find /usr/local/lib -path '*/pip/_vendor/bom.cdx.json' -type f -print -delete
+
 # python3 is 3.12 here, so these cp312 wheels do not land on Debian's Python 3.11.
 RUN python3 -m pip install -q \
         "onnx==1.22.0" \
