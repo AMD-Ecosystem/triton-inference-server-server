@@ -16,11 +16,14 @@ FROM ${BASE_IMAGE}
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
 
-# The parent image predates these Debian fixes: libpam (CVE-2025-6020) and
-# libzstd (CVE-2026-124851). Upgrade just these packages.
+# The parent image predates these Debian fixes: libpam (CVE-2025-6020),
+# libzstd (CVE-2026-124851) and linux-libc-dev (kernel header CVEs, fixed in
+# 6.1.194-1; pulled in by libc6-dev, not installed directly). Upgrade just
+# these packages.
 RUN apt-get update && \
     apt-get install -y --only-upgrade --no-install-recommends \
-        libpam0g libpam-modules libpam-modules-bin libpam-runtime libzstd1 && \
+        libpam0g libpam-modules libpam-modules-bin libpam-runtime libzstd1 \
+        linux-libc-dev && \
     rm -rf /var/lib/apt/lists/*
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
