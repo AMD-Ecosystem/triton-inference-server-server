@@ -19,13 +19,13 @@ Features and use cases
 
 .. note::
 
-  The ROCm port of Triton Inference Server is under active development, and some features are not yet available. 
-  For the most up-to-date feature support, refer to the ``README`` in the 
-  `https://github.com/ROCm/triton-inference-server-server <https://github.com/ROCm/triton-inference-server-server>`__ repository.
+  The ROCm port of Triton Inference Server is under active development, and some features are not yet available.
+  For the most up-to-date feature support, refer to the ``README`` in the
+  `https://github.com/AMD-Ecosystem/triton-inference-server-server <https://github.com/AMD-Ecosystem/triton-inference-server-server>`__ repository.
 
 Triton Inference Server provides the following key features:
 
-- **Multi-Framework Backends:** Serve models from multiple frameworks using multiple backends, 
+- **Multi-Framework Backends:** Serve models from multiple frameworks using multiple backends,
   including ROCm-enabled backends on AMD Instinct GPUs, with CPU and GPU execution.
 
 - **Dynamic and Sequence Batching:** Automatically batch individual requests to
@@ -96,7 +96,58 @@ Triton Inference Server is well suited for production ML/AI serving for the foll
   batching, and concurrent instances help meet strict SLAs while maximizing GPU use.
 
 - **ROCm performance and flexibility:** Leverage HIP-accelerated
-  kernels on Instinct MI300 series GPUs, with portable deployment from on-prem to cloud.
+  kernels on AMD Instinct MI300X, MI325X, MI350X, and MI355X GPUs, with portable deployment from on-prem to cloud.
 
 - **Enterprise-ready operations:** Cloud-native packaging, rich telemetry, and model
   lifecycle management streamline production deployments at scale.
+
+.. _triton-inference-server-backends:
+
+Supported backends and limitations
+====================================================================
+
+Triton Inference Server on ROCm supports the following backends. The :ref:`prebuilt all-in-one Docker image
+<using-docker-with-triton-inference-server-pre-installed>` supports the AMD Instinct MI300X,
+MI325X, MI350X, and MI355X GPUs.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 14 18 50
+
+   * - Backend
+     - Supported
+     - In the all-in-one image
+     - Notes
+   * - ONNX Runtime
+     - Yes
+     - Yes
+     - Runs on AMD Instinct GPUs using the MIGraphX execution provider. If a model configuration doesn't set
+       ``gpu_execution_accelerator``, ONNX Runtime uses the default CPU execution provider. For configuration details,
+       see :ref:`triton-inference-server-migraphx-configuration`.
+   * - Python
+     - Yes
+     - Yes
+     - Runs Python-based model logic and custom backends.
+   * - PyTorch
+     - Yes
+     - Yes
+     - Uses PyTorch 2.14.0.
+   * - TensorFlow
+     - Yes
+     - Yes
+     - Based on the Triton Inference Server r25.07 TensorFlow backend, which is the latest upstream release.
+       To build the backend from source, see :ref:`build-triton-inference-server-rocm-docker-image`.
+   * - vLLM
+     - No
+     - No
+     - Not supported in this release. It is not included in the all-in-one image because of PyTorch version
+       dependency conflicts.
+
+The following limitations apply to this release:
+
+- **vLLM backend:** Not supported in this release, and not included in the all-in-one image.
+- **MIGraphX settings:** The ``ORT_MIGRAPHX_*`` and ``MIGRAPHX_*`` environment variables apply only to ONNX Runtime
+  models that use the MIGraphX execution provider. They don't apply to PyTorch or TensorFlow models.
+- **Operating system:** ROCm builds of Triton Inference Server target Debian 12 only.
+- **GPU architectures:** The prebuilt image includes code objects for ``gfx942`` (MI300X, MI325X) and
+  ``gfx950`` (MI350X, MI355X) only.

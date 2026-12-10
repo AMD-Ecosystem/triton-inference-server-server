@@ -1,6 +1,6 @@
 .. meta::
   :description: Triton Inference Server examples
-  :keywords: Triton Inference Server, programming, ROCm, example, sample, tutorial, MI300X, MI355X, ONNX Runtime, MIGraphX, perf_analyzer
+  :keywords: Triton Inference Server, programming, ROCm, example, sample, tutorial, MI300X, MI325X, MI350X, MI355X, ONNX Runtime, MIGraphX, perf_analyzer
 
 .. _run-a-triton-inference-server-example:
 
@@ -8,7 +8,7 @@
 Run a Triton Inference Server example
 ********************************************************************
 
-This example shows how to deploy and run a simple ONNX model using Triton Inference Server ONNX runtime backend MIGraphX execution provider on AMD Instinct MI300X or MI355X GPUs.
+This example shows how to deploy and run a simple ONNX model using the Triton Inference Server ONNX Runtime backend with the MIGraphX execution provider on AMD Instinct MI300X, MI325X, MI350X, or MI355X GPUs.
 
 1. Prepare a Triton model repository with a simple ONNX model.
 
@@ -119,7 +119,7 @@ This example shows how to deploy and run a simple ONNX model using Triton Infere
 
 2. Start Triton Inference Server (ROCm-enabled) with your model repository.
 
-   Use a ROCm-enabled Triton container and pass through the AMD GPU devices. The example below assumes a ROCm 7.2 + Triton 25.12 image tag.
+   Use a ROCm-enabled Triton container and pass through the AMD GPU devices. The example below uses the Triton Inference Server 26.10 image, which is built on ROCm 10.2.0 and Debian 12.
 
    .. code-block:: bash
 
@@ -134,9 +134,6 @@ This example shows how to deploy and run a simple ONNX model using Triton Infere
         --device=/dev/kfd --device=/dev/dri \
         --group-add video \
         --ipc=host \
-        -p 8000:8000 \
-        -p 8001:8001 \
-        -p 8002:8002 \
         -e ORT_MIGRAPHX_MODEL_CACHE_PATH=/migraphx_cache \
         -e ORT_MIGRAPHX_CACHE_PATH=/migraphx_cache \
         -v $PWD/model_repository:/models \
@@ -146,4 +143,6 @@ This example shows how to deploy and run a simple ONNX model using Triton Infere
 
    Keep this terminal running. You should see Triton load the ``dummy_migraphx_onnx`` model and report that the model is ready.
 
-3. Use the python script or ``perf_analyzer`` tool from the `https://github.com/ROCm/triton-inference-server-server <https://github.com/ROCm/triton-inference-server-server>`__ repository to send client requests for end-to-end benchmark tests.
+   For the MIGraphX environment variables and model cache behavior, see :ref:`triton-inference-server-migraphx-configuration`.
+
+3. Use the Python script or ``perf_analyzer`` tool from the `https://github.com/AMD-Ecosystem/triton-inference-server-server <https://github.com/AMD-Ecosystem/triton-inference-server-server>`__ repository to send client requests for end-to-end benchmark tests.
