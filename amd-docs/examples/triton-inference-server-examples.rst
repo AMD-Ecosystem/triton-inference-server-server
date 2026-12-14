@@ -131,6 +131,7 @@ This example shows how to deploy and run a simple ONNX model using the Triton In
 
       # Launch Triton Server, mapping your model repository and MIGraphX cache
       docker run --rm -it --net=host \
+        --name tritonserver_container \
         --device=/dev/kfd --device=/dev/dri \
         --group-add video \
         --ipc=host \
@@ -145,4 +146,97 @@ This example shows how to deploy and run a simple ONNX model using the Triton In
 
    For the MIGraphX environment variables and model cache behavior, see :ref:`triton-inference-server-migraphx-configuration`.
 
-3. Use the Python script or ``perf_analyzer`` tool from the `https://github.com/AMD-Ecosystem/triton-inference-server-server/tree/release/r26.10.amd0 <https://github.com/AMD-Ecosystem/triton-inference-server-server/tree/release/r26.10.amd0>`__ repository to send client requests for end-to-end benchmark tests.
+3. Send a client request to the model. In a new terminal, run the following command to start a Python client
+   inside the ``tritonserver_container`` container. The script checks that the ``dummy_migraphx_onnx`` model is ready,
+   sends it one request with random input data, and prints the model output.
+
+   .. code-block:: bash
+
+      docker exec -i tritonserver_container python3 - <<'EOF'
+      import numpy as np
+      import tritonclient.http as httpclient
+      client = httpclient.InferenceServerClient("localhost:8000")
+      if not client.is_model_ready("dummy_migraphx_onnx"):
+          raise SystemExit("model is not ready")
+      x = np.random.rand(1, 8).astype(np.float32)
+      inp = httpclient.InferInput("input", x.shape, "FP32")
+      inp.set_data_from_numpy(x)
+      print(client.infer("dummy_migraphx_onnx", [inp]).as_numpy("output"))
+      EOF
+
+   The output is similar to the following. The values differ on each run because the input is random.
+
+   .. code-block:: text
+
+      [[-0.0017589  -0.00903294 -0.04954451  0.00788845]]
+
+   You can also use the ``perf_analyzer`` tool to send client requests for end-to-end benchmark tests. For
+   installation instructions, see
+   `perf_analyzer/docs/install.md <https://github.com/triton-inference-server/perf_analyzer/blob/main/docs/install.md>`__
+   in the ``triton-inference-server/perf_analyzer`` repository.
+
+4. Run ``perf_analyzer`` from the host. Alternatively, to benchmark the model without installing ``perf_analyzer`` on
+   the host, run the following command in a new terminal. The command starts a temporary ``ubuntu:24.04`` container on the host
+   network, installs the ``perf-analyzer`` package in a Python virtual environment, and then benchmarks the
+   ``dummy_migraphx_onnx`` model at batch size 16 with concurrency levels 1 and 8.
+
+   .. code-block:: bash
+
+      docker run --rm -i --net=host ubuntu:24.04 bash -s <<'EOF'
+      set -euo pipefail
+      export DEBIAN_FRONTEND=noninteractive
+      apt-get update -qq
+      apt-get install -y -qq python3-venv libssl3 zlib1g
+      python3 -m venv /v
+      /v/bin/pip -q install perf-analyzer
+      /v/bin/perf_analyzer -m dummy_migraphx_onnx -u localhost:8000 \
+          -b 16 --concurrency-range 1:8:7 --measurement-interval 3000
+      EOF
+
+   The output is similar to the following. The throughput and latency values vary depending on your system.
+
+   .. code-block:: text
+
+      *** Measurement Settings ***
+        Batch size: 16
+        Service Kind: TRITON
+        Using "time_windows" mode for stabilization
+        Stabilizing using average latency and throughput
+        Measurement window: 3000 msec
+        Latency limit: 0 msec
+        Concurrency limit: 8 concurrent requests
+        Using synchronous calls for inference
+
+      Request concurrency: 1
+        Client:
+          Request count: 18747
+          Throughput: 27751.2 infer/sec
+          Avg latency: 575 usec (standard deviation 29 usec)
+          p50 latency: 569 usec
+          p90 latency: 612 usec
+          p95 latency: 625 usec
+          p99 latency: 645 usec
+          Avg HTTP time: 574 usec (send/recv 19 usec + response wait 555 usec)
+        Server:
+          Inference count: 299952
+          Execution count: 18747
+          Successful request count: 18747
+          Avg request latency: 497 usec (overhead 17 usec + queue 371 usec + compute input 24 usec + compute infer 79 usec + compute output 5 usec)
+      Request concurrency: 8
+        Client:
+          Request count: 322483
+          Throughput: 471294 infer/sec
+          Avg latency: 269 usec (standard deviation 36 usec)
+          p50 latency: 259 usec
+          p90 latency: 305 usec
+          p95 latency: 325 usec
+          p99 latency: 372 usec
+          Avg HTTP time: 268 usec (send/recv 32 usec + response wait 236 usec)
+        Server:
+          Inference count: 5159792
+          Execution count: 80626
+          Successful request count: 322489
+          Avg request latency: 159 usec (overhead 29 usec + queue 47 usec + compute input 22 usec + compute infer 54 usec + compute output 5 usec)
+      Inferences/Second vs. Client Average Batch Latency
+      Concurrency: 1, throughput: 27751.2 infer/sec, latency 575 usec
+      Concurrency: 8, throughput: 471294 infer/sec, latency 269 usec

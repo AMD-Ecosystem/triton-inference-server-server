@@ -224,3 +224,20 @@ Test the Triton Inference Server installation
 
 After launching Triton using the ``docker run`` command, you should see the model repository load
 successfully. Your models will also show as "READY" in the server logs.
+
+To validate that the server is up and serving models, run the following commands from the host while the
+server is running:
+
+.. code-block:: bash
+
+   curl -f localhost:8000/v2/health/ready
+   curl -s localhost:8000/v2
+
+The first command exits with status ``0`` and no error output when the server is ready to serve inference requests.
+The second command returns the server metadata. The output is similar to the following:
+
+.. code-block:: text
+
+   {"name":"triton","version":"2.74.0","extensions":["classification","sequence","model_repository","model_repository(unload_dependents)","schedule_policy","model_configuration","system_shared_memory","rocm_shared_memory","binary_tensor_data","parameters","statistics","trace","logging"]}
+
+To send an inference request to a model and run a benchmark, see :ref:`run-a-triton-inference-server-example`.
