@@ -25,12 +25,12 @@ delivering efficient inference across all supported model types and frameworks o
 
   The ROCm port of Triton Inference Server is under active development, and some features are not yet available.
   For the most up-to-date feature support, refer to the ``README`` in the
-  `https://github.com/AMD-Ecosystem/triton-inference-server-server <https://github.com/AMD-Ecosystem/triton-inference-server-server>`__ repository.
+  `https://github.com/AMD-Ecosystem/triton-inference-server-server/tree/release/r26.10.amd0 <https://github.com/AMD-Ecosystem/triton-inference-server-server/tree/release/r26.10.amd0>`__ repository.
 
 Triton Inference Server is part of the `AMD LLM Extension toolkit
 <https://rocm.docs.amd.com/projects/llmextension/en/docs-26.11/>`__.
 
-The Triton Inference Server public repository is located at `https://github.com/AMD-Ecosystem/triton-inference-server-server <https://github.com/AMD-Ecosystem/triton-inference-server-server>`__.
+The Triton Inference Server public repository is located at `https://github.com/AMD-Ecosystem/triton-inference-server-server/tree/release/r26.10.amd0 <https://github.com/AMD-Ecosystem/triton-inference-server-server/tree/release/r26.10.amd0>`__.
 
 .. grid:: 2
   :gutter: 3

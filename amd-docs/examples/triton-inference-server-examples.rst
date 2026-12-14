@@ -145,4 +145,4 @@ This example shows how to deploy and run a simple ONNX model using the Triton In
 
    For the MIGraphX environment variables and model cache behavior, see :ref:`triton-inference-server-migraphx-configuration`.
 
-3. Use the Python script or ``perf_analyzer`` tool from the `https://github.com/AMD-Ecosystem/triton-inference-server-server <https://github.com/AMD-Ecosystem/triton-inference-server-server>`__ repository to send client requests for end-to-end benchmark tests.
+3. Use the Python script or ``perf_analyzer`` tool from the `https://github.com/AMD-Ecosystem/triton-inference-server-server/tree/release/r26.10.amd0 <https://github.com/AMD-Ecosystem/triton-inference-server-server/tree/release/r26.10.amd0>`__ repository to send client requests for end-to-end benchmark tests.

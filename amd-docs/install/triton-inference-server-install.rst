@@ -88,7 +88,7 @@ Debian 12 only: ``build.py --enable-rocm`` rejects ``--linux-distro=ubuntu``.
 Before you begin, ensure that Docker is installed and running, and that the host has a ROCm 10.2-compatible driver
 and a supported AMD Instinct GPU.
 
-1. Clone the `https://github.com/AMD-Ecosystem/triton-inference-server-server <https://github.com/AMD-Ecosystem/triton-inference-server-server>`__
+1. Clone the `https://github.com/AMD-Ecosystem/triton-inference-server-server/tree/release/r26.10.amd0 <https://github.com/AMD-Ecosystem/triton-inference-server-server/tree/release/r26.10.amd0>`__
    repository on the ``release/r26.10.amd0`` branch and enter the directory.
 
    .. code-block:: bash
