@@ -4,13 +4,13 @@
 #
 # Builds localhost/debian12_rocm10.2.0 first (scripts/build_debian12_rocm_102_base.sh),
 # then localhost/debian12_rocm10.2.0-py312 from Dockerfile.debian12_rocm10.2.0-py312.
-# Set SKIP_BASE=1 to reuse an existing localhost/debian12_rocm10.2.0.
-# By default both images cover gfx942 (MI300X) and gfx950 (MI355X).
 #
-# For the MI300X-only image (build.py --mi300x-only) build the gfx942-only
-# variants, tagged localhost/debian12_rocm10.2.0-gfx942 and
-# localhost/debian12_rocm10.2.0-py312-gfx942:
-#   ROCM_GFX_ARCHS=gfx942 ./scripts/build_debian12_rocm_102_py312_base.sh
+# Environment variables:
+#   SKIP_BASE=1     reuse an existing localhost/debian12_rocm10.2.0 instead of
+#                   rebuilding it.
+#   ROCM_GFX_ARCHS  gfx942,gfx950 (default, MI300X and MI355X), or gfx942 for
+#                   gfx942-only images tagged localhost/debian12_rocm10.2.0-gfx942
+#                   and localhost/debian12_rocm10.2.0-py312-gfx942.
 
 set -e
 

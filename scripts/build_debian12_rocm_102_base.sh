@@ -6,9 +6,9 @@
 # MI300A) and gfx950 (MI355X), so the same image runs on MI300X and MI355X
 # nodes and is tagged localhost/debian12_rocm10.2.0.
 #
-# For the MI300X-only image (build.py --mi300x-only) build the gfx942-only
-# variant, tagged localhost/debian12_rocm10.2.0-gfx942:
-#   ROCM_GFX_ARCHS=gfx942 ./scripts/build_debian12_rocm_102_base.sh
+# Environment variables:
+#   ROCM_GFX_ARCHS  gfx942,gfx950 (default), or gfx942 for a gfx942-only image
+#                   tagged localhost/debian12_rocm10.2.0-gfx942.
 
 set -e
 
