@@ -2241,6 +2241,84 @@ def get_base_image_rocm_debian():
     return "localhost/debian12_rocm10.2.0-py312" + rocm_image_suffix()
 
 
+def docker_image_exists(name):
+    return (
+        subprocess.run(
+            ["docker", "image", "inspect", name],
+            capture_output=True,
+        ).returncode
+        == 0
+    )
+
+
+def ensure_rocm_base_images():
+    """Build the Debian ROCm base images if they are not present locally.
+
+    The Debian ROCm build uses localhost/debian12_rocm10.2.0-py312 as its base.
+    When it is missing, build it with the same scripts the README documents,
+    so users only need to run build.py. The gfx arch list and image suffix
+    come from --rocm-arch and --mi300x-only, so the scripts build the
+    matching images. Existing images are reused.
+    """
+    if not (FLAGS.enable_rocm and FLAGS.linux_distro == "debian") or FLAGS.dryrun:
+        return
+    py312_image = get_base_image_rocm_debian()
+    if docker_image_exists(py312_image):
+        return
+
+    base_image = "localhost/debian12_rocm10.2.0" + rocm_image_suffix()
+    env = dict(os.environ)
+    env["ROCM_GFX_ARCHS"] = FLAGS.rocm_arch.replace(" ", "")
+    skip_base = docker_image_exists(base_image)
+    env["SKIP_BASE"] = "1" if skip_base else "0"
+    log(
+        "Base image {} not found; building it{} (ROCM_GFX_ARCHS={}). This can "
+        "take a long time.".format(
+            py312_image,
+            "" if skip_base else " and {}".format(base_image),
+            env["ROCM_GFX_ARCHS"],
+        ),
+        force=True,
+    )
+    script = os.path.join(THIS_SCRIPT_DIR, "scripts", "build_debian12_rocm_102_py312_base.sh")
+    p = subprocess.run(["bash", script], cwd=THIS_SCRIPT_DIR, env=env)
+    fail_if(
+        p.returncode != 0 or not docker_image_exists(py312_image),
+        "failed to build base image {}".format(py312_image),
+    )
+
+
+def ensure_rocm_tensorflow_image(backends):
+    """Build the TensorFlow ROCm image when the backend needs it and it is missing.
+
+    The image is required only for --backend=tensorflow. Other backends, including
+    a build with no --backend, do not use it.
+    """
+    if not (FLAGS.enable_rocm and FLAGS.linux_distro == "debian") or FLAGS.dryrun:
+        return
+    if "tensorflow" not in backends:
+        return
+    image = "localhost/debian12_rocm10.2.0_tensorflow" + rocm_image_suffix()
+    if docker_image_exists(image):
+        return
+    log(
+        "WARNING: TensorFlow image {} was not found, and --backend=tensorflow "
+        "needs it. Starting that image build now (ROCM_GFX_ARCHS={}). Compiling "
+        "TensorFlow takes hours.".format(image, FLAGS.rocm_arch.replace(" ", "")),
+        force=True,
+    )
+    env = dict(os.environ)
+    env["ROCM_GFX_ARCHS"] = FLAGS.rocm_arch.replace(" ", "")
+    script = os.path.join(
+        THIS_SCRIPT_DIR, "scripts", "build_debian12_rocm_102_tensorflow.sh"
+    )
+    p = subprocess.run(["bash", script], cwd=THIS_SCRIPT_DIR, env=env)
+    fail_if(
+        p.returncode != 0 or not docker_image_exists(image),
+        "failed to build TensorFlow image {}".format(image),
+    )
+
+
 def get_base_image_rocm_ubuntu():
     """Return base image for ROCm Ubuntu"""
     return "localhost/ubuntu24.04_rocm7.2.3"
@@ -2770,29 +2848,45 @@ def rocm_repo_tag():
     return "rocm10.2.0_r26.11_ubuntu2604"
 
 
-def rocm_local_src_bind_mounts():
-    """Bind local ROCm 10.2 checkouts into the builder when they exist.
+# Checkouts build.py will bind-mount when --rocm-src-root names their parent.
+# Core, backend, and third_party are required under that root: a missing one
+# used to fall through to a git clone of a different tree.
+ROCM_SRC_REPOS = (
+    ("triton-inference-server-core", "/mnt/core", True),
+    ("triton-inference-server-backend", "/mnt/backend", True),
+    ("triton-inference-server-third_party", "/mnt/third_party", True),
+    ("triton-inference-server-python_backend", "/mnt/python_backend", False),
+    ("triton-inference-server-pytorch_backend", "/mnt/pytorch_backend", False),
+    ("triton-inference-server-vllm_backend", "/mnt/vllm_backend", False),
+    ("triton-inference-server-onnxruntime_backend", "/mnt/onnxruntime_backend", False),
+)
 
-    A backend's --<name>-backend-dir flag, when set, names the checkout to
-    mount in place of the ~/triton_work default. A flag that points nowhere is
-    an error, so the build never falls back to a different source silently.
+
+def rocm_local_src_bind_mounts():
+    """Bind local ROCm checkouts into the builder.
+
+    Nothing is discovered from a fixed home directory. A backend's
+    --<name>-backend-dir flag, when set, names that checkout. Otherwise
+    checkouts are taken from --rocm-src-root, and only when that flag is set.
+    A flag or required checkout that points nowhere is an error, so the build
+    never falls back to a different source silently. With no root and no
+    backend-dir flag, the repo is cloned.
     """
     mounts = []
-    home = os.path.expanduser("~/triton_work")
+    root = getattr(FLAGS, "rocm_src_root", None)
+    if root:
+        root = os.path.abspath(os.path.expanduser(root))
+        if not os.path.isdir(root):
+            raise FileNotFoundError(
+                "--rocm-src-root is not a directory: {}".format(root)
+            )
     flag_for_dest = {
         "/mnt/python_backend": "python_backend_dir",
         "/mnt/pytorch_backend": "pytorch_backend_dir",
         "/mnt/vllm_backend": "vllm_backend_dir",
     }
-    for name, dest in (
-        ("triton-inference-server-core", "/mnt/core"),
-        ("triton-inference-server-backend", "/mnt/backend"),
-        ("triton-inference-server-third_party", "/mnt/third_party"),
-        ("triton-inference-server-python_backend", "/mnt/python_backend"),
-        ("triton-inference-server-pytorch_backend", "/mnt/pytorch_backend"),
-        ("triton-inference-server-vllm_backend", "/mnt/vllm_backend"),
-        ("triton-inference-server-onnxruntime_backend", "/mnt/onnxruntime_backend"),
-    ):
+    missing = []
+    for name, dest, required in ROCM_SRC_REPOS:
         flag_name = flag_for_dest.get(dest)
         flag_dir = getattr(FLAGS, flag_name, None) if flag_name else None
         if flag_dir:
@@ -2804,9 +2898,19 @@ def rocm_local_src_bind_mounts():
                 )
             mounts.append((os.path.abspath(flag_dir), dest))
             continue
-        src = os.path.join(home, name)
+        if not root:
+            continue
+        src = os.path.join(root, name)
         if os.path.isdir(src):
             mounts.append((os.path.abspath(src), dest))
+        elif required:
+            missing.append(name)
+    if missing:
+        raise FileNotFoundError(
+            "--rocm-src-root {} is missing required checkouts: {}".format(
+                root, ", ".join(missing)
+            )
+        )
     return mounts
 
 
@@ -2907,6 +3011,11 @@ def backend_build(
             cmake_script.cmd(
                 "cp -r {} onnxruntime".format(onnxruntime_backend_src)
             )
+        elif any(
+            dest == "/mnt/onnxruntime_backend"
+            for _, dest in rocm_local_src_bind_mounts()
+        ):
+            rocm_use_local_tree(cmake_script, "onnxruntime", "/mnt/onnxruntime_backend")
         else:
             # ROCm 10.2 branch for r26.10 (release/r26.10 does not exist in any backend repo)
             cmake_script.gitclone(
@@ -3587,6 +3696,19 @@ if __name__ == "__main__":
         "--enable-rocm", action="store_true", required=False, help="Enable AMD GPU support."
     )
     parser.add_argument(
+        "--rocm-src-root",
+        type=str,
+        required=False,
+        default=None,
+        help="Directory of local ROCm checkouts, named "
+        "triton-inference-server-core, triton-inference-server-backend, "
+        "triton-inference-server-third_party, and the backend repos. "
+        "When omitted, those repos are cloned. When set, core, backend, and "
+        "third_party must exist under this directory; a missing one is an "
+        "error. Other checkouts are used when present and cloned otherwise. "
+        "Pass . to use the current working directory.",
+    )
+    parser.add_argument(
         "--rocm-arch",
         type=str,
         required=False,
@@ -3861,9 +3983,9 @@ if __name__ == "__main__":
             type=str,
             default=None,
             help="Path to a local ROCm {} checkout to build instead of "
-            "cloning. It is bind-mounted into the build container in place of "
-            "~/triton_work/triton-inference-server-{}. Used by the {} backend "
-            "(ROCm).".format(what, what, what.split("_")[0]),
+            "cloning or using the checkout under --rocm-src-root. It is "
+            "bind-mounted into the build container. Used by the {} backend "
+            "(ROCm).".format(what, what.split("_")[0]),
         )
     # Default pin is onnxruntime/onnxruntime-ep-amdgpu@71e1b3d ("Cleanup pad
     # slice overhead" #148 on main), which includes the #output_N-by-name remap.
@@ -4270,7 +4392,8 @@ if __name__ == "__main__":
         # Leave the organization on github.com/triton-inference-server.
         # repo-common is fetched from ${TRITON_REPO_ORGANIZATION}/common.git,
         # and AMD-Ecosystem/common is not readable from the build container.
-        # The ROCm 10.2 core, backend, and third_party trees are bind-mounted.
+        # Core, backend, and third_party are cloned from the ROCm org unless
+        # --rocm-src-root bind-mounts local checkouts over those fetches.
         components = {
             "common": default_repo_tag,
             "core": rocm_repo_tag(),
@@ -4278,6 +4401,22 @@ if __name__ == "__main__":
             "thirdparty": rocm_repo_tag(),
         }
         local_mounts = rocm_local_src_bind_mounts()
+        mounted_dests = {dest for _, dest in local_mounts}
+        for src, dest in local_mounts:
+            log("ROCm local source {} -> {}".format(src, dest))
+        if "/mnt/core" not in mounted_dests:
+            log(
+                "ROCm core, backend, and third_party will be cloned "
+                "at {}".format(rocm_repo_tag())
+            )
+        elif FLAGS.rocm_src_root:
+            for name, dest, required in ROCM_SRC_REPOS:
+                if not required and dest not in mounted_dests:
+                    log(
+                        "ROCm {} is not under {}; it will be cloned".format(
+                            name, os.path.abspath(os.path.expanduser(FLAGS.rocm_src_root))
+                        )
+                    )
         if any(dest == "/mnt/core" for _, dest in local_mounts):
             EXTRA_CORE_CMAKE_FLAGS.setdefault(
                 "FETCHCONTENT_SOURCE_DIR_REPO-CORE", "/mnt/core"
@@ -4501,10 +4640,13 @@ if __name__ == "__main__":
     if not FLAGS.no_container_build:
         script_name = "docker_build"
 
+        ensure_rocm_base_images()
         create_build_dockerfiles(
             script_build_dir, images, backends, repoagents, caches, FLAGS.endpoint
         )
         create_docker_build_script(script_name, script_install_dir, script_ci_dir)
+
+    ensure_rocm_tensorflow_image(backends)
 
     # In not dry-run, execute the script to perform the build...  If a
     # container-based build is requested use 'docker_build' script,
