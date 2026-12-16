@@ -575,6 +575,14 @@ def repoagent_repo(ra):
 def repoagent_cmake_args(images, components, ra, install_dir):
     args = []
 
+    # Repo agents fetch core from ${TRITON_REPO_ORGANIZATION}/core.git, which
+    # is upstream triton-inference-server/core. The ROCm core tag exists only in
+    # the ROCm fork, so use the upstream release tag instead. An agent compiles
+    # against core's public headers only, and those are identical in the fork.
+    # A local core checkout, when provided, still overrides this through the
+    # FETCHCONTENT_SOURCE_DIR_REPO-CORE argument added below.
+    core_tag = FLAGS.upstream_core_tag if FLAGS.enable_rocm else components["core"]
+
     cargs = args + [
         cmake_repoagent_arg("CMAKE_BUILD_TYPE", None, FLAGS.build_type),
         cmake_repoagent_arg("CMAKE_INSTALL_PREFIX", "PATH", install_dir),
@@ -582,7 +590,7 @@ def repoagent_cmake_args(images, components, ra, install_dir):
             "TRITON_REPO_ORGANIZATION", "STRING", FLAGS.github_organization
         ),
         cmake_repoagent_arg("TRITON_COMMON_REPO_TAG", "STRING", components["common"]),
-        cmake_repoagent_arg("TRITON_CORE_REPO_TAG", "STRING", components["core"]),
+        cmake_repoagent_arg("TRITON_CORE_REPO_TAG", "STRING", core_tag),
     ]
 
     cargs.append(cmake_repoagent_enable("TRITON_ENABLE_GPU", FLAGS.enable_gpu))
@@ -4184,6 +4192,9 @@ if __name__ == "__main__":
         else "r" + FLAGS.triton_container_version
     )
     log("default repo-tag: {}".format(default_repo_tag))
+    # Upstream core tag used by repo agents on ROCm builds. It is kept apart
+    # from components so that --repo-tag cannot change it.
+    FLAGS.upstream_core_tag = default_repo_tag
 
     # For other versions use the TRITON_VERSION_MAP unless explicitly
     # given.
