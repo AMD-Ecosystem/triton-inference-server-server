@@ -24,6 +24,8 @@ subtrees:
 
 - caption: About
   entries:
+  - url: https://rocm.blogs.amd.com/artificial-intelligence/triton-r26-10/README.html
+    title: ROCm Triton Inference Server blog
   - url: https://github.com/AMD-Ecosystem/triton-inference-server-server/blob/main/CONTRIBUTING.md
     title: Contribute to Triton Inference Server
   - file: about/license.rst
