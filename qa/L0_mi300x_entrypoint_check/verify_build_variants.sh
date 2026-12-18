@@ -33,11 +33,11 @@ for be in onnxruntime python pytorch tensorflow; do
     echo "== per-backend default build: ${be}"
     python3 build.py "${COMMON[@]}" --backend="${be}" > "${LOGS}/${be}.log" 2>&1
     check "build.py exits 0" $? "$(tail -n 2 "${LOGS}/${be}.log" | tr '\n' ' ')"
-    grep -q "^ARG BASE_IMAGE=localhost/debian12_rocm10.2.0-py312$" "${B}/Dockerfile"
-    check "base image is the two-arch localhost/debian12_rocm10.2.0-py312" $? "$(grep -m1 '^ARG BASE_IMAGE' "${B}/Dockerfile")"
+    grep -q "^ARG BASE_IMAGE=localhost/debian12_rocm10.3.0-py312$" "${B}/Dockerfile"
+    check "base image is the two-arch localhost/debian12_rocm10.3.0-py312" $? "$(grep -m1 '^ARG BASE_IMAGE' "${B}/Dockerfile")"
     ! grep -q "TRITON_MODEL_LOAD_THREAD_COUNT" "${B}/Dockerfile"
     check "no TRITON_MODEL_LOAD_THREAD_COUNT in a single-backend image" $? "found variable"
-    ! grep -qE "TRITON_REQUIRE_MI300X|com\.amd\.build\.gpu|debian12_rocm10\.2\.0[A-Za-z0-9_.-]*-gfx942" "${FILES[@]}" 2>/dev/null
+    ! grep -qE "TRITON_REQUIRE_MI300X|com\.amd\.build\.gpu|debian12_rocm10\.3\.0[A-Za-z0-9_.-]*-gfx942" "${FILES[@]}" 2>/dev/null
     check "no MI300X-only marker or -gfx942 image name" $? "found marker"
     if [ "${be}" = "pytorch" ]; then
         grep -q "export PYTORCH_ROCM_ARCH=gfx942,gfx950" "${B}/cmake_build"
@@ -46,9 +46,9 @@ for be in onnxruntime python pytorch tensorflow; do
         check "PyTorch wheel has device-gfx942 and device-gfx950" $? "$(grep -m1 'device-gfx' "${B}/Dockerfile.buildbase")"
     fi
     if [ "${be}" = "tensorflow" ]; then
-        grep -q "TRITON_TENSORFLOW_DOCKER_IMAGE=localhost/debian12_rocm10.2.0_tensorflow\b" "${B}/cmake_build" \
+        grep -q "TRITON_TENSORFLOW_DOCKER_IMAGE=localhost/debian12_rocm10.3.0_tensorflow\b" "${B}/cmake_build" \
           && ! grep -q "TRITON_TENSORFLOW_DOCKER_IMAGE=[^ ]*-gfx942" "${B}/cmake_build"
-        check "TensorFlow image is the two-arch localhost/debian12_rocm10.2.0_tensorflow" $? \
+        check "TensorFlow image is the two-arch localhost/debian12_rocm10.3.0_tensorflow" $? \
             "$(grep -o 'TRITON_TENSORFLOW_DOCKER_IMAGE=[^ "]*' "${B}/cmake_build" | head -n 1)"
     fi
 done
@@ -74,7 +74,7 @@ python3 build.py "${COMMON[@]}" --mi300x-only \
     --backend=onnxruntime --backend=python --backend=pytorch --backend=tensorflow \
     > "${LOGS}/allinone.log" 2>&1
 check "build.py exits 0" $? "$(tail -n 2 "${LOGS}/allinone.log" | tr '\n' ' ')"
-grep -q "^ARG BASE_IMAGE=localhost/debian12_rocm10.2.0-py312-gfx942$" "${B}/Dockerfile"
+grep -q "^ARG BASE_IMAGE=localhost/debian12_rocm10.3.0-py312-gfx942$" "${B}/Dockerfile"
 check "base image is gfx942-only" $? "$(grep -m1 '^ARG BASE_IMAGE' "${B}/Dockerfile")"
 grep -q "ENV TRITON_REQUIRE_MI300X=1" "${B}/Dockerfile"
 check "TRITON_REQUIRE_MI300X=1 set" $? ""
@@ -82,7 +82,7 @@ grep -q "ENV TRITON_MODEL_LOAD_THREAD_COUNT=1" "${B}/Dockerfile"
 check "TRITON_MODEL_LOAD_THREAD_COUNT=1 set" $? ""
 grep -q "export PYTORCH_ROCM_ARCH=gfx942$" "${B}/cmake_build"
 check "PYTORCH_ROCM_ARCH=gfx942" $? ""
-grep -q "TRITON_TENSORFLOW_DOCKER_IMAGE=localhost/debian12_rocm10.2.0_tensorflow-gfx942" "${B}/cmake_build"
+grep -q "TRITON_TENSORFLOW_DOCKER_IMAGE=localhost/debian12_rocm10.3.0_tensorflow-gfx942" "${B}/cmake_build"
 check "TensorFlow image is gfx942-only" $? ""
 
 echo "== --mi300x-only rejects other settings"

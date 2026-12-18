@@ -1,0 +1,192 @@
+# syntax=docker/dockerfile:1
+#
+# Debian 12 + ROCm 10.3.0 (ROCm Core SDK / TheRock) TensorFlow build/test image (standalone)
+# Builds everything from scratch (no dependency on prebuilt localhost base images).
+#
+# ROCm 10.3.0 comes from the nightly Debian 12 repo (nightly.repo.amd.com/rocm/core),
+# pinned to snapshot ROCM_NIGHTLY_SNAPSHOT.
+#
+
+FROM debian:12
+
+# Prevent apt-get from prompting for input
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Allow pip to install packages system-wide (needed for Debian 12+)
+ENV PIP_BREAK_SYSTEM_PACKAGES=1
+
+WORKDIR /workspace
+
+# Install baseline system dependencies.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        locales \
+        ca-certificates \
+        wget \
+        gnupg2 \
+        curl \
+        software-properties-common \
+        build-essential \
+        git \
+        pkg-config \
+        unzip \
+        zip && \
+    rm -rf /var/lib/apt/lists/*
+
+# Locale setup for Debian.
+RUN sed -i 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/g' /etc/locale.gen
+RUN echo 'LANG=en_US.UTF-8' > /etc/default/locale
+RUN locale-gen en_US.UTF-8
+RUN update-locale LANG=en_US.UTF-8
+
+ENV LC_ALL=C.UTF-8
+ENV LANG=C.UTF-8
+
+# Install Python from Debian 12 (default 3.11) and pip.
+# TensorFlow itself is built with Bazel’s hermetic Python 3.12.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        python3 \
+        python3-dev \
+        python3-venv && \
+    ln -sf /usr/bin/python3 /usr/bin/python && \
+    curl -sS https://bootstrap.pypa.io/get-pip.py | python3 && \
+    python3 -m pip install --upgrade pip 'setuptools>=78.1.1' wheel && \
+    python3 --version && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install ROCm 10.3.0 (ROCm Core SDK) from the nightly Debian 12 APT repository.
+ARG ROCM_NIGHTLY_SNAPSHOT=20261203-46999825317
+RUN printf '%s\n' \
+    "X-Repo-Id: amdrocm-nightly" \
+    "Types: deb" \
+    "URIs: https://nightly.repo.amd.com/rocm/core/packages/debian12/${ROCM_NIGHTLY_SNAPSHOT}/" \
+    "Suites: stable" \
+    "Components: main" \
+    "Architectures: amd64" \
+    "Trusted: yes" \
+    "Enabled: yes" \
+    > /etc/apt/sources.list.d/amdrocm-nightly.sources \
+    && apt-get update
+
+# ROCm packages for gfx942 (CDNA3: MI300X, MI308X, MI325X, MI300A) and
+# gfx950 (CDNA4: MI355X); the release image must run on both.
+ARG ROCM_GFX_ARCHS=gfx942,gfx950
+RUN apt-get update && \
+    pkgs="" && \
+    for arch in $(echo "${ROCM_GFX_ARCHS}" | tr ',' ' '); do \
+        pkgs="${pkgs} amdrocm10.3-${arch} amdrocm-core-sdk10.3-${arch}"; \
+    done && \
+    apt-get install -y --no-install-recommends ${pkgs} && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /opt/rocm/.info && \
+    src_version="$(ls -1 /opt/rocm/core-*/.info/version /opt/rocm/.info/version 2>/dev/null | head -n 1)" && \
+    [ -n "${src_version}" ] && cp -p "${src_version}" /opt/rocm/.info/version
+
+# Install libevent (needed by Triton for HTTP/gRPC endpoints).
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        libevent-2.1-7 \
+        libevent-core-2.1-7 \
+        libevent-pthreads-2.1-7 \
+        libevent-dev && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install common runtime dependencies used by Triton.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        libb64-0d \
+        libcurl4-openssl-dev \
+        libre2-9 \
+        libre2-dev \
+        libnuma-dev \
+        libnuma1 \
+        libgoogle-perftools-dev \
+        libjemalloc-dev && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install cmake.
+RUN apt update -q=2 && apt install -y wget && \
+    wget -q https://github.com/Kitware/CMake/releases/download/v3.31.8/cmake-3.31.8-linux-x86_64.tar.gz && \
+    tar -zxf cmake-3.31.8-linux-x86_64.tar.gz -C /opt && \
+    rm cmake-3.31.8-linux-x86_64.tar.gz && \
+    ln -sf /opt/cmake-3.31.8-linux-x86_64/bin/cmake /usr/local/bin/cmake && \
+    ln -sf /opt/cmake-3.31.8-linux-x86_64/bin/ctest /usr/local/bin/ctest && \
+    ln -sf /opt/cmake-3.31.8-linux-x86_64/bin/cpack /usr/local/bin/cpack && \
+    cmake --version
+
+# TensorFlow ROCm build-specific prerequisites.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        clang-19 \
+        lld-19 && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install Bazelisk as bazel.
+RUN curl -fsSL -o /usr/local/bin/bazel \
+      https://github.com/bazelbuild/bazelisk/releases/download/v1.22.0/bazelisk-linux-amd64 && \
+    chmod +x /usr/local/bin/bazel
+
+# Set ROCm environment variables.
+ENV ROCM_PATH=/opt/rocm
+ENV HIP_PATH=/opt/rocm
+ENV PATH=/opt/rocm/bin:${PATH}
+ENV LD_LIBRARY_PATH=/opt/rocm/lib
+ENV CMAKE_POLICY_VERSION_MINIMUM=3.5
+
+# Copy build-and-test helper script into the image.
+COPY scripts/repro_tensorflow_rocm_build_test.sh /usr/local/bin/repro_tensorflow_rocm_build_test.sh
+COPY scripts/test_tensorflow_rocm_gpu.sh /usr/local/bin/test_tensorflow_rocm_gpu.sh
+COPY patches/tensorflow_tritonapi_build_develop-upstream_adjusted.patch /workspace/patches/tensorflow_tritonapi_build_develop-upstream_adjusted.patch
+RUN chmod +x /usr/local/bin/repro_tensorflow_rocm_build_test.sh /usr/local/bin/test_tensorflow_rocm_gpu.sh
+
+# Sensible defaults; script allows overrides via env vars.
+ENV TF_REPO=https://github.com/ROCm/tensorflow-upstream.git
+# TensorFlow 2.23.0-dev0: the develop-upstream commit (merge-261119-6) this
+# image is built and GPU-tested from. develop-upstream moves, so pin the commit.
+# The earlier pin dfd08c71 builds host tools (nasm) that need libc++.so.1 at
+# run time, which this image does not provide.
+ENV TF_BRANCH=16c35109405e3067774063f49ee5db5e3747d1d5
+ENV TF_WORKDIR=/workspace
+ENV TF_PYTHON_VERSION=3.12
+
+# GPU targets follow the ROCm packages installed above.
+ENV TF_ROCM_AMDGPU_TARGETS=${ROCM_GFX_ARCHS}
+
+ENV TF_CLANG_PATH=/usr/lib/llvm-19/bin/clang
+ENV TF_PATCH_FILE=/workspace/patches/tensorflow_tritonapi_build_develop-upstream_adjusted.patch
+
+# Run the full TensorFlow ROCm build during docker build.
+# Set RUN_TF_REPRO_DURING_BUILD=0 at build time to skip this step.
+# The GPU test is skipped here (no /dev/kfd in docker build); run
+# /usr/local/bin/test_tensorflow_rocm_gpu.sh with `docker run` instead.
+# The TensorFlow checkout and Bazel cache stay in this image layer (no cache
+# mounts), so later steps can read them. The wheel is installed into
+# /opt/tf-test-venv inside this same step.
+ARG RUN_TF_REPRO_DURING_BUILD=1
+RUN \
+    if [ "${RUN_TF_REPRO_DURING_BUILD}" = "1" ]; then \
+      TF_RUN_GPU_TEST=0 /usr/local/bin/repro_tensorflow_rocm_build_test.sh; \
+    else \
+      echo "Skipping TensorFlow repro during docker build"; \
+    fi
+
+# tensorflow_backend's CMake copies libtensorflow_cc.so.2 and
+# libtensorflow_framework.so.2 from TRITON_TENSORFLOW_PYTHON_PATH, which
+# defaults to /usr/local/lib/python3.12/dist-packages/tensorflow, so copy them
+# there from the wheel installed in /opt/tf-test-venv by the step above.
+RUN set -eux; \
+    if [ "${RUN_TF_REPRO_DURING_BUILD}" != "1" ]; then \
+      echo "Skipping TensorFlow library copy (TensorFlow not built in this image)"; \
+      exit 0; \
+    fi; \
+    tf_src="/opt/tf-test-venv/lib/python${TF_PYTHON_VERSION}/site-packages/tensorflow"; \
+    test -f "${tf_src}/libtensorflow_cc.so.2"; \
+    test -f "${tf_src}/libtensorflow_framework.so.2"; \
+    dest=/usr/local/lib/python3.12/dist-packages/tensorflow; \
+    mkdir -p "${dest}"; \
+    cp -L "${tf_src}/libtensorflow_cc.so.2" "${tf_src}/libtensorflow_framework.so.2" "${dest}/"; \
+    ls -l "${dest}"
+
+CMD ["/bin/bash"]

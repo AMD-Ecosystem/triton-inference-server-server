@@ -662,8 +662,8 @@ def backend_cmake_args(images, components, be, install_dir, library_paths):
     core_repo_tag = components["core"]
     backend_repo_tag = components["backend"]
     if be == "tensorflow" and FLAGS.enable_rocm:
-        core_repo_tag = "rocm10.2_r26.10"
-        backend_repo_tag = "rocm10.2_r26.10"
+        core_repo_tag = "rocm10.3_r26.11"
+        backend_repo_tag = "rocm10.3_r26.11"
 
     cargs = args + [
         cmake_backend_arg(be, "CMAKE_BUILD_TYPE", None, cmake_build_type),
@@ -680,7 +680,7 @@ def backend_cmake_args(images, components, be, install_dir, library_paths):
 
     # Build backends against the bind-mounted core and backend checkouts, the
     # same trees the server uses, instead of fetching their repo tags.
-    if FLAGS.enable_rocm and FLAGS.linux_distro == "debian" and be != "tensorflow":
+    if FLAGS.enable_rocm and FLAGS.linux_distro == "debian":
         local_dests = {dest for _, dest in rocm_local_src_bind_mounts()}
         for repo, dest in (("REPO-CORE", "/mnt/core"), ("REPO-BACKEND", "/mnt/backend")):
             if dest in local_dests:
@@ -1095,21 +1095,21 @@ def tensorflow_rocm_cmake_args():
         cmake_backend_arg("tensorflow",
             "TRITON_CORE_REPO_TAG",
             None,
-            "rocm10.2_r26.10"
+            "rocm10.3_r26.11"
         )
     )
     cargs.append(
         cmake_backend_arg("tensorflow",
             "TRITON_BACKEND_REPO_TAG",
             None,
-            "rocm10.2_r26.10"
+            "rocm10.3_r26.11"
         )
     )
     cargs.append(
         cmake_backend_arg("tensorflow",
             "TRITON_TENSORFLOW_DOCKER_IMAGE",
             None,
-            "localhost/debian12_rocm10.2.0_tensorflow" + rocm_image_suffix()
+            "localhost/debian12_rocm10.3.0_tensorflow" + rocm_image_suffix()
         )
     )
     return cargs
@@ -1572,10 +1572,10 @@ ENV CMAKE_PREFIX_PATH=/opt/rocm:/opt/rocm/lib/cmake:${CMAKE_PREFIX_PATH}
                     df += f"""
 # Install PyTorch for ROCm (needed by pytorch backend build)
 RUN pip3 install --no-cache-dir wheel && \\
-    pip3 install --no-cache-dir --index-url https://stable.repo.amd.com/rocm/whl-next/ \\
+    pip3 install --no-cache-dir --index-url https://nightly.repo.amd.com/rocm/whl-next/ \\
       --extra-index-url https://pypi.org/simple \\
-      "torch[{torch_extra}]==2.14.0+rocm10.2.0" \\
-      "torchvision[{torch_extra}]==0.29.0+rocm10.2.0"
+      "torch[{torch_extra}]==2.17.0a0+rocm10.3.0a20261203" \\
+      "torchvision[{torch_extra}]==0.30.0a0+rocm10.3.0a20261203"
 """
                 else:
                     # Ubuntu base image ships ROCm 7.2.x: keep the previous wheels
@@ -1828,9 +1828,9 @@ ENV UCX_MEM_EVENTS no
                 df += f"""
 # Install PyTorch ROCm wheel in the production container for runtime libs
 RUN pip3 install --no-cache-dir wheel && \\
-    pip3 install --no-cache-dir --index-url https://stable.repo.amd.com/rocm/whl-next/ \\
+    pip3 install --no-cache-dir --index-url https://nightly.repo.amd.com/rocm/whl-next/ \\
       --extra-index-url https://pypi.org/simple \\
-      "torch[{torch_extra}]==2.14.0+rocm10.2.0"
+      "torch[{torch_extra}]==2.17.0a0+rocm10.3.0a20261203"
 """
             else:
                 # Ubuntu base image ships ROCm 7.2.x: keep the previous wheel
@@ -2262,7 +2262,7 @@ def docker_image_exists(name):
 def ensure_rocm_base_images():
     """Build the Debian ROCm base images if they are not present locally.
 
-    The Debian ROCm build uses localhost/debian12_rocm10.2.0-py312 as its base.
+    The Debian ROCm build uses localhost/debian12_rocm10.3.0-py312 as its base.
     When it is missing, build it with the same scripts the README documents,
     so users only need to run build.py. The gfx arch list and image suffix
     come from --rocm-arch and --mi300x-only, so the scripts build the
@@ -2306,7 +2306,7 @@ def ensure_rocm_tensorflow_image(backends):
         return
     if "tensorflow" not in backends:
         return
-    image = "localhost/debian12_rocm10.2.0_tensorflow" + rocm_image_suffix()
+    image = "localhost/debian12_rocm10.3.0_tensorflow" + rocm_image_suffix()
     if docker_image_exists(image):
         return
     log(
@@ -2849,11 +2849,11 @@ RUN uv pip install --system --no-cache --break-system-packages "{spec}" --pre \\
 def rocm_repo_tag():
     """Git tag for the ROCm core, backend, third_party, and backend repos.
 
-    Debian 12 builds use the rocm10.2_r26.10 branches. Ubuntu builds
+    Debian 12 builds use the rocm10.3_r26.11 branches. Ubuntu builds
     keep the rocm10.2.0_r26.11_ubuntu2604 tags.
     """
     if getattr(FLAGS, "linux_distro", "ubuntu") == "debian":
-        return "rocm10.2_r26.10"
+        return "rocm10.3_r26.11"
     return "rocm10.2.0_r26.11_ubuntu2604"
 
 
@@ -2868,6 +2868,7 @@ ROCM_SRC_REPOS = (
     ("triton-inference-server-pytorch_backend", "/mnt/pytorch_backend", False),
     ("triton-inference-server-vllm_backend", "/mnt/vllm_backend", False),
     ("triton-inference-server-onnxruntime_backend", "/mnt/onnxruntime_backend", False),
+    ("triton-inference-server-tensorflow_backend", "/mnt/tensorflow_backend", False),
 )
 
 
@@ -3029,7 +3030,7 @@ def backend_build(
             # ROCm 10.2 branch for r26.10 (release/r26.10 does not exist in any backend repo)
             cmake_script.gitclone(
                 "triton-inference-server-onnxruntime_backend",
-                "rocm10.2_r26.10",
+                "rocm10.3_r26.11",
                 be,
                 "https://github.com/AMD-Ecosystem",
             )
@@ -3095,12 +3096,15 @@ def backend_build(
                 "https://github.com/AMD-Ecosystem",
             )
     elif be == "tensorflow" and FLAGS.enable_rocm:
-        cmake_script.gitclone(
-            "triton-inference-server-tensorflow_backend", 
-            "rocm10.2_r25.07", 
-            "tensorflow_backend", 
-            "https://github.com/AMD-Ecosystem"
-        )
+        if any(dest == "/mnt/tensorflow_backend" for _, dest in rocm_local_src_bind_mounts()):
+            rocm_use_local_tree(cmake_script, "tensorflow_backend", "/mnt/tensorflow_backend")
+        else:
+            cmake_script.gitclone(
+                "triton-inference-server-tensorflow_backend",
+                "rocm10.3_r25.07",
+                "tensorflow_backend",
+                "https://github.com/AMD-Ecosystem",
+            )
         cmake_script.mkdir("tensorflow_backend/build")
         cmake_script.cwd("tensorflow_backend/build")
         cmake_script.cmake(
