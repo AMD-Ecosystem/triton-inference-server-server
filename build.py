@@ -3127,13 +3127,19 @@ def backend_build(
             "Find all the source files containing string \"cuda\", and hipify"
         )
         cmake_script.comment(
+            "Skip tools/ort_headers: those are ORT public headers, not backend"
+        )
+        cmake_script.comment(
+            "source. hipify-perl would rewrite onnxruntime_cxx_inline.h."
+        )
+        cmake_script.comment(
             "the \"|| echo...\" prevents exiting the script if grep finds nothing"
         )
         cmake_script.cmd(
             "grep -il cuda $(find .. -name '*.cc') > cudafiles.txt  || echo \"\""
         )
         cmake_script.cmd(
-            "grep -il cuda $(find .. -name '*.h') >> cudafiles.txt || echo \"\""
+            "grep -il cuda $(find .. -name '*.h' ! -path '*/ort_headers/*') >> cudafiles.txt || echo \"\""
         )
         cmake_script.cmd("date && hipify-perl -inplace $(cat cudafiles.txt) && date")
         onnxruntime_src = os.path.join(build_dir, be, "src", "onnxruntime.cc")
