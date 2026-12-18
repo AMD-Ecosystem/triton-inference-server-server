@@ -1,5 +1,5 @@
 <!--
-# Copyright 2018-2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Copyright 2018-2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions
@@ -28,229 +28,327 @@
 [![License](https://img.shields.io/badge/License-BSD3-lightgrey.svg)](https://opensource.org/licenses/BSD-3-Clause)
 
 
-# Triton Inference Server
+# Triton Inference Server - ROCm Edition
 
-Triton Inference Server is an open source inference serving software that
-streamlines AI inferencing. Triton enables teams to deploy any AI model from
-multiple deep learning and machine learning frameworks, including TensorRT,
-PyTorch, ONNX, OpenVINO, Python, RAPIDS FIL, and more. Triton
-Inference Server supports inference across cloud, data center, edge and embedded
-devices on NVIDIA GPUs, x86 and ARM CPU, or AWS Inferentia. Triton Inference
-Server delivers optimized performance for many query types, including real time,
-batched, ensembles and audio/video streaming. Triton inference Server is part of
-[NVIDIA AI Enterprise](https://www.nvidia.com/en-us/data-center/products/ai-enterprise/),
-a software platform that accelerates the data science pipeline and streamlines
-the development and deployment of production AI.
+----
 
-Major features include:
+## This branch (`rocm10.2_r26.10`)
 
-- [Supports multiple deep learning
-  frameworks](https://github.com/triton-inference-server/backend#where-can-i-find-all-the-backends-that-are-available-for-triton)
-- [Supports multiple machine learning
-  frameworks](https://github.com/triton-inference-server/fil_backend)
-- [Concurrent model
-  execution](docs/user_guide/architecture.md#concurrent-model-execution)
-- [Dynamic batching](docs/user_guide/batcher.md#dynamic-batcher)
-- [Sequence batching](docs/user_guide/batcher.md#sequence-batcher) and
-  [implicit state management](docs/user_guide/architecture.md#implicit-state-management)
-  for stateful models
-- Provides [Backend API](https://github.com/triton-inference-server/backend) that
-  allows adding custom backends and pre/post processing operations
-- Supports writing custom backends in python, a.k.a.
-  [Python-based backends.](https://github.com/triton-inference-server/backend/blob/r26.11/docs/python_based_backends.md#python-based-backends)
-- Model pipelines using
-  [Ensembling](docs/user_guide/ensemble_models.md#ensemble-models) or [Business
-  Logic Scripting
-  (BLS)](https://github.com/triton-inference-server/python_backend#business-logic-scripting)
-- [HTTP/REST and GRPC inference
-  protocols](docs/customization_guide/inference_protocols.md) based on the community
-  developed [KServe
-  protocol](https://github.com/kserve/kserve/tree/master/docs/predict-api/v2)
-- A [C API](docs/customization_guide/inprocess_c_api.md) and
-  [Java API](docs/customization_guide/inprocess_java_api.md)
-  allow Triton to link directly into your application for edge and other in-process use cases
-- [Metrics](docs/user_guide/metrics.md) indicating GPU utilization, server
-  throughput, server latency, and more
+This branch is the AMD-Ecosystem ROCm 10.2 build, targeting Debian 12, with:
 
-**New to Triton Inference Server?** Make use of
-[these tutorials](https://github.com/triton-inference-server/tutorials)
-to begin your Triton journey!
-
-Join the [Triton and TensorRT community](https://www.nvidia.com/en-us/deep-learning-ai/triton-tensorrt-newsletter/) and
-stay current on the latest product updates, bug fixes, content, best practices,
-and more.  Need enterprise support?  NVIDIA global support is available for Triton
-Inference Server with the
-[NVIDIA AI Enterprise software suite](https://www.nvidia.com/en-us/data-center/products/ai-enterprise/).
-
-## Serve a Model in 3 Easy Steps
+- Debian 12 + **ROCm 10.2.0** (ROCm Core SDK) as the default container OS
+- MIGraphX **plugin EP output-name remap** as the default ONNX Runtime EP
+- **PyTorch** and **TensorFlow** backends enabled for that 10.2 path
 
 ```bash
-# Step 1: Create the example model repository
-git clone -b r26.11 https://github.com/triton-inference-server/server.git
-cd server/docs/examples
-./fetch_models.sh
-
-# Step 2: Launch triton from the NGC Triton container
-docker run --gpus=1 --rm --net=host -v ${PWD}/model_repository:/models nvcr.io/nvidia/tritonserver:26.11-py3 tritonserver --model-repository=/models --model-control-mode explicit --load-model densenet_onnx
-
-# Step 3: Sending an Inference Request
-# In a separate console, launch the image_client example from the NGC Triton SDK container
-docker run -it --rm --net=host nvcr.io/nvidia/tritonserver:26.11-py3-sdk /workspace/install/bin/image_client -m densenet_onnx -c 3 -s INCEPTION /workspace/images/mug.jpg
-
-# Inference should return the following
-Image '/workspace/images/mug.jpg':
-    15.346230 (504) = COFFEE MUG
-    13.224326 (968) = CUP
-    10.422965 (505) = COFFEEPOT
+git clone -b rocm10.2_r26.10 \
+  https://github.com/AMD-Ecosystem/triton-inference-server-server.git
+cd triton-inference-server-server
 ```
-Please read the [QuickStart](docs/getting_started/quickstart.md) guide for additional information
-regarding this example. The quickstart guide also contains an example of how to launch Triton on [CPU-only systems](docs/getting_started/quickstart.md#run-on-cpu-only-system). New to Triton and wondering where to get started? Watch the [Getting Started video](https://youtu.be/NQDtfSi5QF4).
 
-## Examples and Tutorials
+ROCm builds on this branch target **Debian 12 only**. `build.py --enable-rocm`
+rejects `--linux-distro=ubuntu`. The Ubuntu 24.04 ROCm 7.2.x Dockerfiles and base
+scripts (`Dockerfile.ubuntu24.04_rocm7.2*`, `scripts/build_ubuntu24.04_rocm_72*_base.sh`)
+are kept in this tree for reference only; `build.py` does not use them on this branch.
+The ROCm 7.2.3 release is also on its own branch, `rocm7.2.3_r25.12`.
 
-Check out [NVIDIA LaunchPad](https://www.nvidia.com/en-us/data-center/products/ai-enterprise-suite/trial/)
-for free access to a set of hands-on labs with Triton Inference Server hosted on
-NVIDIA infrastructure.
+## ROCm Support
 
-Specific end-to-end examples for popular models, such as ResNet, BERT, and DLRM
-are located in the
-[NVIDIA Deep Learning Examples](https://github.com/NVIDIA/DeepLearningExamples)
-page on GitHub. The
-[NVIDIA Developer Zone](https://developer.nvidia.com/nvidia-triton-inference-server)
-contains additional documentation, presentations, and examples.
+This repository contains ROCm-enabled builds of Triton Inference Server for AMD GPUs. The following backends are available or in development:
 
-## Documentation
+- **ONNX Runtime Backend** - Done
+- **Python Backend** - Done
+- **vLLM Backend** - Done on the ROCm 7.2.3 release (`rocm7.2.3_r25.12`); not part of the default ROCm 10.2 Debian 12 build (see the note after the build command)
+- **PyTorch Backend**  - Done
+- **Tensorflow Backend** - Done
 
-### Build and Deploy
+### ROCm 10.2 pins used by this branch
 
-The recommended way to build and use Triton Inference Server is with Docker
-images.
+The components below are based on **Triton Inference Server r26.10** (v2.74.0), except the
+TensorFlow backend, which is based on r25.07.
 
-- [Install Triton Inference Server with Docker containers](docs/customization_guide/build.md#building-with-docker) (*Recommended*)
-- [Install Triton Inference Server without Docker containers](docs/customization_guide/build.md#building-without-docker)
-- [Build a custom Triton Inference Server Docker container](docs/customization_guide/compose.md)
-- [Build Triton Inference Server from source](docs/customization_guide/build.md#building-on-unsupported-platforms)
-- Examples for deploying Triton Inference Server with Kubernetes and Helm on [GCP](deploy/gcp/README.md),
-  [AWS](deploy/aws/README.md), and [NVIDIA FleetCommand](deploy/fleetcommand/README.md)
-- [Secure Deployment Considerations](docs/customization_guide/deploy.md)
+> **Note**: These repositories contain ROCm-enabled source code. The remaining repositories
+> used to build the Triton Server artifacts, which need no ROCm enablement, are used as-is
+> from the Triton Inference Server GitHub organization
+> (https://github.com/triton-inference-server).
 
-### Using Triton
+`build.py --enable-rocm --linux-distro=debian` currently uses:
 
-#### Preparing Models for Triton Inference Server
+| Component | Repository | Branch / tag / image |
+|-----------|------------|----------------------|
+| Server (this repo) | [AMD-Ecosystem/triton-inference-server-server](https://github.com/AMD-Ecosystem/triton-inference-server-server) | `rocm10.2_r26.10` |
+| Core | [ROCm/triton-inference-server-core](https://github.com/ROCm/triton-inference-server-core) | `rocm10.2_r26.10` |
+| Backend | [ROCm/triton-inference-server-backend](https://github.com/ROCm/triton-inference-server-backend) | `rocm10.2_r26.10` |
+| Third Party | [ROCm/triton-inference-server-third_party](https://github.com/ROCm/triton-inference-server-third_party) | `rocm10.2_r26.10` |
+| ONNX Runtime Backend | [AMD-Ecosystem/triton-inference-server-onnxruntime_backend](https://github.com/AMD-Ecosystem/triton-inference-server-onnxruntime_backend) | `rocm10.2_r26.10` |
+| MIGraphX plugin EP | [onnxruntime/onnxruntime-ep-amdgpu](https://github.com/onnxruntime/onnxruntime-ep-amdgpu) | commit `71e1b3d` ("Cleanup pad slice overhead" #148 on main; default in `build.py`, which also accepts a branch or tag) |
+| MIGraphX (source) | [ROCm/AMDMIGraphX](https://github.com/ROCm/AMDMIGraphX) | `remove_output_concats2` |
+| Python Backend | [ROCm/triton-inference-server-python_backend](https://github.com/ROCm/triton-inference-server-python_backend) | `rocm10.2_r26.10` |
+| Pytorch Backend | [ROCm/triton-inference-server-pytorch_backend](https://github.com/ROCm/triton-inference-server-pytorch_backend) | `rocm10.2_r26.10` |
+| Tensorflow Backend | [AMD-Ecosystem/triton-inference-server-tensorflow_backend](https://github.com/AMD-Ecosystem/triton-inference-server-tensorflow_backend/tree/rocm10.2_r25.07) | `rocm10.2_r25.07` |
+| TensorFlow ROCm image | local Docker image | `localhost/debian12_rocm10.2.0_tensorflow` |
 
-The first step in using Triton to serve your models is to place one or
-more models into a [model repository](docs/user_guide/model_repository.md). Depending on
-the type of the model and on what Triton capabilities you want to enable for
-the model, you may need to create a [model
-configuration](docs/user_guide/model_configuration.md) for the model.
+Override the plugin EP with `--migraphx-ep-repo` / `--migraphx-ep-branch`, for example
+`--migraphx-ep-branch=main` to follow the branch tip.
 
-- [Add custom operations to Triton if needed by your model](docs/user_guide/custom_operations.md)
-- Enable model pipelining with [Model Ensemble](docs/user_guide/ensemble_models.md#ensemble-models)
-  and [Business Logic Scripting (BLS)](https://github.com/triton-inference-server/python_backend#business-logic-scripting)
-- Optimize your models setting [scheduling and batching](docs/user_guide/architecture.md#models-and-schedulers)
-  parameters and [model instances](docs/user_guide/model_configuration.md#instance-groups).
-- Use the [Model Analyzer tool](https://github.com/triton-inference-server/model_analyzer)
-  to help optimize your model configuration with profiling
-- Learn how to [explicitly manage what models are available by loading and
-  unloading models](docs/user_guide/model_management.md)
+## Build Triton Inference Server (ROCm 10.2, Debian 12) — this branch
 
-#### Configure and Use Triton Inference Server
+#### Prerequisites
 
-- Read the [Quick Start Guide](docs/getting_started/quickstart.md) to run Triton Inference
-  Server on both GPU and CPU
-- Triton supports multiple execution engines, called
-  [backends](https://github.com/triton-inference-server/backend#where-can-i-find-all-the-backends-that-are-available-for-triton), including
-  [TensorRT](https://github.com/triton-inference-server/tensorrt_backend),
-  [PyTorch](https://github.com/triton-inference-server/pytorch_backend),
-  [ONNX](https://github.com/triton-inference-server/onnxruntime_backend),
-  [OpenVINO](https://github.com/triton-inference-server/openvino_backend),
-  [Python](https://github.com/triton-inference-server/python_backend), and more
-- Not all the above backends are supported on every platform supported by Triton.
-  Look at the
-  [Backend-Platform Support Matrix](https://github.com/triton-inference-server/backend/blob/r26.11/docs/backend_platform_support_matrix.md)
-  to learn which backends are supported on your target platform.
-- Learn how to [optimize performance](docs/user_guide/optimization.md) using the
-  [Performance Analyzer](https://github.com/triton-inference-server/perf_analyzer/blob/r26.11/README.md)
-  and
-  [Model Analyzer](https://github.com/triton-inference-server/model_analyzer)
-- Learn how to [manage loading and unloading models](docs/user_guide/model_management.md) in
-  Triton
-- Send requests directly to Triton with the [HTTP/REST JSON-based
-  or gRPC protocols](docs/customization_guide/inference_protocols.md#httprest-and-grpc-protocols)
+- Docker installed and running
+- AMD GPU with ROCm support (images install **gfx942** and **gfx950** packages: MI300X / MI308X / MI325X / MI300A / MI355X)
+- Host ROCm 10.2-compatible driver
 
-#### Client Support and Examples
+ROCm 10.2 uses the **ROCm Core SDK** repo (`stable.repo.amd.com/rocm/core`), not
+the legacy ROCm 7.x `repo.amd.com` layout.
 
-A Triton *client* application sends inference and other requests to Triton. The
-[Python and C++ client libraries](https://github.com/triton-inference-server/client)
-provide APIs to simplify this communication.
+### Step 1 — Debian 12 + ROCm 10.2 base image (CPython 3.12)
 
-- Review client examples for [C++](https://github.com/triton-inference-server/client/blob/r26.11/src/c%2B%2B/examples),
-  [Python](https://github.com/triton-inference-server/client/blob/r26.11/src/python/examples),
-  and [Java](https://github.com/triton-inference-server/client/blob/r26.11/src/java/src/main/java/triton/client/examples)
-- Configure [HTTP](https://github.com/triton-inference-server/client#http-options)
-  and [gRPC](https://github.com/triton-inference-server/client#grpc-options)
-  client options
-- Send input data (e.g. a jpeg image) directly to Triton in the [body of an HTTP
-  request without any additional metadata](https://github.com/triton-inference-server/server/blob/r26.11/docs/protocol/extension_binary_data.md#raw-binary-request)
+```bash
+bash scripts/build_debian12_rocm_102_py312_base.sh
+```
 
-### Extend Triton
+This builds `localhost/debian12_rocm10.2.0` (unless `SKIP_BASE=1`) and then
+`localhost/debian12_rocm10.2.0-py312`, which `build.py --linux-distro=debian`
+uses as the base. Python 3.12 is needed by the tritonserver wheel.
 
-[Triton Inference Server's architecture](docs/user_guide/architecture.md) is specifically
-designed for modularity and flexibility
+### Step 2 — TensorFlow ROCm 10.2 image (required for `--backend=tensorflow`)
 
-- [Customize Triton Inference Server container](docs/customization_guide/compose.md) for your use case
-- [Create custom backends](https://github.com/triton-inference-server/backend)
-  in either [C/C++](https://github.com/triton-inference-server/backend/blob/r26.11/README.md#triton-backend-api)
-  or [Python](https://github.com/triton-inference-server/python_backend)
-- Create [decoupled backends and models](docs/user_guide/decoupled_models.md) that can send
-  multiple responses for a request or not send any responses for a request
-- Use a [Triton repository agent](docs/customization_guide/repository_agents.md) to add functionality
-  that operates when a model is loaded and unloaded, such as authentication,
-  decryption, or conversion
-- Deploy Triton on [Jetson and JetPack](docs/user_guide/jetson.md)
-- [Use Triton on AWS
-   Inferentia](https://github.com/triton-inference-server/python_backend/tree/r26.11/inferentia)
+```bash
+./scripts/build_debian12_rocm_102_tensorflow.sh
+```
 
-### Additional Documentation
+This builds `localhost/debian12_rocm10.2.0_tensorflow`. `build.py` passes that
+name to the TensorFlow backend as `TRITON_TENSORFLOW_DOCKER_IMAGE`.
 
-- [FAQ](docs/user_guide/faq.md)
-- [User Guide](docs/README.md#user-guide)
-- [Customization Guide](docs/README.md#customization-guide)
-- [Release Notes](https://docs.nvidia.com/deeplearning/triton-inference-server/release-notes/index.html)
-- [GPU, Driver, and CUDA Support
-Matrix](https://docs.nvidia.com/deeplearning/dgx/support-matrix/index.html)
+What the image does:
 
-## Contributing
+- Clones [ROCm/tensorflow-upstream](https://github.com/ROCm/tensorflow-upstream) @ `develop-upstream`
+- Applies `patches/tensorflow_tritonapi_build_develop-upstream_adjusted.patch`
+- Builds the `tensorflow_rocm` wheel with Bazel (hermetic Python 3.12) and checks that TF can see a GPU
 
-Contributions to Triton Inference Server are more than welcome. To
-contribute please review the [contribution
-guidelines](CONTRIBUTING.md). If you have a backend, client,
-example or similar contribution that is not modifying the core of
-Triton, then you should file a PR in the [contrib
-repo](https://github.com/triton-inference-server/contrib).
+The patch injects Triton’s TensorFlow C API (`tensorflow_backend_tf`) into that
+TF tree. GPU-vs-CPU tensor detection uses TensorFlow’s `GetMemoryType()` API
+instead of HIP (`hipPointerGetAttributes`), because HIP headers are not visible
+in this hermetic Bazel sandbox.
 
-## Reporting problems, asking questions
+Skip the long TF compile during `docker build` if you only need the image shell:
 
-We appreciate any feedback, questions or bug reporting regarding this project.
-When posting [issues in GitHub](https://github.com/triton-inference-server/server/issues),
-follow the process outlined in the [Stack Overflow document](https://stackoverflow.com/help/mcve).
-Ensure posted examples are:
-- minimal – use as little code as possible that still produces the
-  same problem
-- complete – provide all parts needed to reproduce the problem. Check
-  if you can strip external dependencies and still show the problem. The
-  less time we spend on reproducing problems the more time we have to
-  fix it
-- verifiable – test the code you're about to provide to make sure it
-  reproduces the problem. Remove all other problems that are not
-  related to your request/question.
+```bash
+RUN_TF_REPRO_DURING_BUILD=0 ./scripts/build_debian12_rocm_102_tensorflow.sh
+```
 
-For issues, please use the provided bug report and feature request templates.
+#### Incremental TensorFlow build with host-persisted state (recommended)
 
-For questions, we recommend posting in our community
-[GitHub Discussions.](https://github.com/triton-inference-server/server/discussions)
+A TensorFlow build inside `docker build` cannot keep its checkout or Bazel cache,
+so every retry re-clones and recompiles from scratch. `scripts/run_tf_build_volume.sh`
+builds the image without the TF step, then runs the TF build in a container with
+these host directories mounted, so retries only redo what changed:
 
-## For more information
+| Host path (override with env var) | Container path | Contents |
+| --- | --- | --- |
+| `~/tf-workspace` (`TF_HOST_WORKSPACE`) | `/workspace` | `tensorflow-upstream` checkout |
+| `~/.cache/bazel-tf` (`TF_HOST_BAZEL_CACHE`) | `/root/.cache/bazel` | Bazel output base and compiled objects |
+| `~/.cache/pip-tf` (`TF_HOST_PIP_CACHE`) | `/root/.cache/pip` | pip downloads |
 
-Please refer to the [NVIDIA Developer Triton page](https://developer.nvidia.com/nvidia-triton-inference-server)
-for more information.
+Run it inside `tmux` (the build takes hours) and keep a log:
+
+```bash
+tmux new -s tfbuild
+./scripts/run_tf_build_volume.sh 2>&1 | tee ~/tf_build.log
+# Retries, reusing the existing image:
+SKIP_IMAGE_BUILD=1 ./scripts/run_tf_build_volume.sh 2>&1 | tee ~/tf_build.log
+```
+
+When the build succeeds, the script calls `scripts/package_tf_wheel_image.sh`, which
+unpacks the wheel's `tensorflow/` package into `localhost/debian12_rocm10.2.0_tensorflow`
+at the path the Triton TensorFlow backend copies `libtensorflow_cc.so.2` and
+`libtensorflow_framework.so.2` from. **Step 3 (`build.py --backend=tensorflow`) needs
+this**; without it the backend build fails with `Could not find the file .../tensorflow/libtensorflow_cc.so.2
+in container tensorflow_backend_tflib`. The clean build environment is kept as
+`localhost/debian12_rocm10.2.0_tensorflow_buildenv`. To repackage after a build without
+rerunning it: `./scripts/package_tf_wheel_image.sh`.
+
+The container is named `tf-rocm-build`; follow it with `docker logs -f tf-rocm-build`
+and stop it with `Ctrl+C` or `docker stop tf-rocm-build`. The build script and patch
+are mounted from this repo, so edits take effect without rebuilding the image.
+The run fails (instead of reporting success) if the installed TensorFlow is not a
+ROCm build or sees no GPUs.
+
+**ROCm Bazel flags note:** in this TensorFlow tree `--config=rocm` only expands to
+`no_tfrt` and silently produces a CPU-only wheel. `repro_tensorflow_rocm_build_test.sh`
+passes the `rocm_clang_hermetic` flags explicitly (plus libc++ and a clang warning
+override); keep them when changing the build command.
+
+**GPU target note:** the TensorFlow Dockerfile currently sets
+`TF_ROCM_AMDGPU_TARGETS=gfx942` for a faster validation build. Restore the full
+target list in `Dockerfile.debian12_rocm10.2.0_tensorflow` if you need other
+architectures.
+
+### Step 3 — build `tritonserver`
+
+```bash
+python3 build.py \
+  --no-container-pull \
+  --enable-logging \
+  --enable-stats \
+  --enable-tracing \
+  --enable-rocm \
+  --enable-metrics \
+  --verbose \
+  --endpoint=grpc \
+  --endpoint=http \
+  --backend=onnxruntime \
+  --backend=python \
+  --backend=pytorch \
+  --backend=tensorflow \
+  --linux-distro=debian
+```
+
+**Build options explained:**
+- `--enable-rocm`: Enable ROCm support
+- `--linux-distro=debian`: Use `localhost/debian12_rocm10.2.0-py312`
+- `--backend=onnxruntime`: ONNX Runtime + MIGraphX plugin EP (commit `71e1b3d` of `onnxruntime-ep-amdgpu` by default)
+- `--backend=python`: Python backend
+- `--backend=pytorch`: PyTorch backend
+- `--backend=tensorflow`: TensorFlow backend (needs Step 2)
+
+`--backend=vllm` is not part of the default ROCm 10.2 build above, and these
+instructions do not cover it. `build.py` can install a pinned ROCm vLLM wheel
+(`vllm==0.34.0+rocm100`) into the Debian image when `--backend=vllm` is passed, but
+that path is not part of the flow documented here. The in-tree vLLM base scripts
+(`scripts/build_debian12_rocm_72_vllm_base.sh`) are still ROCm 7.2.
+
+### MI300X-only all-in-one image
+
+The steps above build an image that runs on MI300X (gfx942) and MI355X (gfx950).
+To build one image with the ONNX Runtime, Python, PyTorch and TensorFlow backends
+for **AMD Instinct gfx942 GPUs only** (MI300X, MI308X, MI325X and MI300A share the
+gfx942 code object), build the gfx942-only base and TensorFlow images,
+then pass `--mi300x-only` to `build.py`:
+
+```bash
+# gfx942-only images: localhost/debian12_rocm10.2.0-py312-gfx942
+# and localhost/debian12_rocm10.2.0_tensorflow-gfx942
+ROCM_GFX_ARCHS=gfx942 ./scripts/build_debian12_rocm_102_py312_base.sh
+ROCM_GFX_ARCHS=gfx942 ./scripts/build_debian12_rocm_102_tensorflow.sh
+
+python3 build.py \
+  --no-container-pull \
+  --enable-logging --enable-stats --enable-tracing --enable-metrics \
+  --enable-rocm --mi300x-only \
+  --endpoint=grpc --endpoint=http \
+  --backend=onnxruntime --backend=python --backend=pytorch --backend=tensorflow \
+  --linux-distro=debian
+```
+
+`--mi300x-only` builds for `gfx942` only, uses the `-gfx942` images, labels the image
+`com.amd.build.gpu=mi300x`, and sets `TRITON_REQUIRE_MI300X=1` in it. The image
+entrypoint (`docker/entrypoint.d/60-mi300x-check.sh`) then refuses to start unless
+every visible GPU is a gfx942 part. It identifies GPUs by the `gfx_target_version`
+(`90402`) and vendor in `/sys/class/kfd`, not by name, so MI300X, MI308X, MI325X and
+MI300A are accepted. MI350X and MI355X (gfx950) and non-AMD devices are rejected. If no
+GPU is visible, check that `/dev/kfd` and `/dev/dri` are passed to the container.
+
+| Environment variable | Effect |
+|----------------------|--------|
+| `TRITON_SKIP_GPU_CHECK=1` | Skip the check, for example for `tritonserver --help`, CI, or hosts without a GPU |
+| `TRITON_MI300X_DEVICE_IDS` | Optional. Space-separated PCI device ids a gfx942 GPU must also match, for example `"0x74a1 0x74a9"` to accept only MI300X. Unset by default, which accepts any gfx942 GPU |
+
+The default build, with or without `--backend` for a single backend, is unchanged.
+It uses the two-arch images (`gfx942` and `gfx950`) and runs on MI300X, MI308X,
+MI325X (gfx942) and MI350X, MI355X (gfx950). The entrypoint check is inactive in those
+images because `TRITON_REQUIRE_MI300X` is not set.
+
+`qa/L0_mi300x_entrypoint_check/test.sh` tests the check against fake GPU topologies
+and needs no GPU. `qa/L0_mi300x_entrypoint_check/verify_build_variants.sh` dry-runs
+`build.py` for each single backend and for `--mi300x-only` and checks the image names,
+GPU architectures, and flag validation. It builds no images and overwrites the
+git-ignored `./build` directory.
+
+## Run Triton Server
+
+Start the Triton Server container with your model repository. The `ORT_MIGRAPHX_*`
+and `MIGRAPHX_*` environment variables apply to **ONNX Runtime + MIGraphX**
+models only (not PyTorch or TensorFlow).
+
+```bash
+docker run \
+  --name tritonserver_container \
+  --device=/dev/kfd \
+  --device=/dev/dri \
+  --group-add video \
+  --ipc=host \
+  --net=host \
+  -it \
+  -e ROCR_VISIBLE_DEVICES=0 \
+  -e MIGRAPHX_MLIR_USE_SPECIFIC_OPS="attention,convolution,dot,fused" \
+  -e ORT_MIGRAPHX_MODEL_CACHE_PATH=/models/cache/ \
+  -e ORT_MIGRAPHX_HIP_GRAPH_ENABLE=1 \
+  -e ORT_MIGRAPHX_COALESCE_IO=1 \
+  -e ORT_MIGRAPHX_COMPILE_BATCHES="1,2,4,8,16,32,64,128" \
+  -v /path/to/your/model_repository/on/host:/models \
+  -v /path/to/your/migraphx_cache_save_dir/on/host:/models/cache \
+  tritonserver \
+  tritonserver --model-repository=/models --exit-on-error=false
+```
+
+**Important parameters:**
+- `--device=/dev/kfd --device=/dev/dri`: Grant access to AMD GPU devices
+- `--group-add video --ipc=host --net=host`: GPU device group, shared memory, and host networking
+- `-v /path/to/your/model_repository/on/host:/models`: Mount your model repository. **Please make sure you only have model checkpoints and model config file under that host path.**
+- `-v /path/to/your/migraphx_cache_save_dir/on/host:/models/cache`: Mount the compiled-model (`.mxr`) cache. Keep this directory **outside** the model repository tree if you use `--model-control-mode=explicit`, so Triton does not treat the cache as a model.
+
+`ORT_MIGRAPHX_COALESCE_IO=1` requires `ORT_MIGRAPHX_HIP_GRAPH_ENABLE=1`; otherwise
+it is ignored. If you change `MIGRAPHX_MLIR_USE_SPECIFIC_OPS`, delete the `*.mxr`
+files in the cache directory or the old compiled graphs are reused.
+
+### Environment variable references
+
+The last four `ORT_MIGRAPHX_*` names are defined by the **MIGraphX plugin EP**
+(`onnxruntime-ep-amdgpu`), which this branch builds by default. The public
+[onnxruntime.ai MIGraphX page](https://onnxruntime.ai/docs/execution-providers/MIGraphX-ExecutionProvider.html)
+documents `ORT_MIGRAPHX_MODEL_CACHE_PATH` but not `HIP_GRAPH_ENABLE`,
+`COALESCE_IO`, or `COMPILE_BATCHES`.
+
+| Variable | What it does | Reference |
+|----------|--------------|-----------|
+| `ROCR_VISIBLE_DEVICES` | ROCm runtime GPU isolation: only the listed GPU index/UUID is visible. On Linux this is preferred over `HIP_VISIBLE_DEVICES`. | [ROCm environment variables](https://rocm.docs.amd.com/en/latest/reference/environment-variables/index.html), [GPU isolation techniques](https://rocm.docs.amd.com/en/latest/reference/system-optimization/gpu-isolation.html), [ROCR-Runtime env vars](https://rocm.docs.amd.com/projects/ROCR-Runtime/en/develop/api-reference/environment_variables.html) |
+| `MIGRAPHX_MLIR_USE_SPECIFIC_OPS` | Forces listed ops through rocMLIR (`attention,convolution,dot,fused`). No spaces in the list. Prefix with `~` to disable an op. | [MIGraphX environment variables](https://rocm.docs.amd.com/projects/AMDMIGraphX/en/latest/reference/MIGraphX-dev-env-vars.html), [Tune model performance](https://rocm.docs.amd.com/projects/AMDMIGraphX/en/latest/how-to/model-performance-tuning.html) |
+| `ORT_MIGRAPHX_MODEL_CACHE_PATH` | Directory for compiled MIGraphX `.mxr` files so later starts skip recompilation. | [Plugin EP env-var table](https://github.com/onnxruntime/onnxruntime-ep-amdgpu/blob/main/docs/MIGraphX-ExecutionProvider.md#environment-variables), [onnxruntime.ai MIGraphX EP](https://onnxruntime.ai/docs/execution-providers/MIGraphX-ExecutionProvider.html), [AMD blog — Triton + ONNX](https://rocm.blogs.amd.com/software-tools-optimization/triton-server-onnx/README.html) |
+| `ORT_MIGRAPHX_HIP_GRAPH_ENABLE` | Enable HIP graph capture/replay for the compiled MIGraphX model (`1`/`0`). Plugin EP, added in ROCm 7.2. | [Plugin EP env-var table](https://github.com/onnxruntime/onnxruntime-ep-amdgpu/blob/main/docs/MIGraphX-ExecutionProvider.md#environment-variables), [source: `mgx_ep.h`](https://github.com/onnxruntime/onnxruntime-ep-amdgpu/blob/main/src/migraphx/mgx_ep.h) |
+| `ORT_MIGRAPHX_COALESCE_IO` | Pack all host inputs into one H2D copy on the pinned path. Requires `ORT_MIGRAPHX_HIP_GRAPH_ENABLE=1`. Plugin EP, added in ROCm 7.14. | [Plugin EP env-var table](https://github.com/onnxruntime/onnxruntime-ep-amdgpu/blob/main/docs/MIGraphX-ExecutionProvider.md#environment-variables), [source: `mgx_ep.h`](https://github.com/onnxruntime/onnxruntime-ep-amdgpu/blob/main/src/migraphx/mgx_ep.h) |
+| `ORT_MIGRAPHX_COMPILE_BATCHES` | Comma-separated batch sizes to pre-compile (e.g. `"1,2,4,8,16,32,64,128"`). Fewer sizes means a faster first compile. Plugin EP, added in ROCm 7.2. | [Plugin EP env-var table](https://github.com/onnxruntime/onnxruntime-ep-amdgpu/blob/main/docs/MIGraphX-ExecutionProvider.md#environment-variables), [source: `mgx_ep.h`](https://github.com/onnxruntime/onnxruntime-ep-amdgpu/blob/main/src/migraphx/mgx_ep.h), [AMD blog `docker run` example](https://rocm.blogs.amd.com/software-tools-optimization/triton-server-onnx/README.html) |
+
+#### Testing with Performance Analyzer
+
+Use the Triton SDK container to run performance tests. By default, test requests are sent to localhost, so run the test client container on the same machine.
+
+```bash
+perf_analyzer -m <model_name>  --input-data=<your input data file>
+```
+
+---
+
+## Legacy: Debian 12 with ROCm 7.2.3
+
+These ROCm 7.2.3 scripts are kept in this branch for reference. They are **not**
+this branch's default. They build the ROCm 7.2.3 layout (`localhost/debian12_rocm7.2.3`).
+For the full ROCm 7.2.3 release, including Ubuntu 24.04 builds that `build.py` supports,
+use `rocm7.2.3_r25.12`.
+
+### On Debian 12 (ROCm 7.2.3)
+
+```bash
+bash scripts/build_debian12_rocm_723_base.sh
+# optional vLLM base:
+# bash scripts/build_debian12_rocm_72_vllm_base.sh
+python3 build.py \
+  --no-container-pull \
+  --enable-logging --enable-stats --enable-tracing \
+  --enable-rocm --enable-metrics --verbose \
+  --endpoint=grpc --endpoint=http \
+  --backend=onnxruntime --backend=python \
+  --backend=vllm --backend=tensorflow \
+  --linux-distro=debian
+```

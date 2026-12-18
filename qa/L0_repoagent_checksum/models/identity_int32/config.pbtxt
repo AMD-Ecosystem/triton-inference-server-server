@@ -25,7 +25,7 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 name: "identity_int32"
-backend: "identity"
+backend: "python"
 max_batch_size: 0
 input [
   {
@@ -54,7 +54,7 @@ model_repository_agents
       name: "checksum",
       parameters [
         {
-          key: "MD5:1/libtriton_identity.so",
+          key: "MD5:1/model.py",
           value: "invalid_checksum"
         },
         {

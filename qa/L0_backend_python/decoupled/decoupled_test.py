@@ -120,21 +120,35 @@ class DecoupledTest(unittest.TestCase):
                         model_name=model_name, inputs=inputs
                     )
 
-                for i in range(number_of_requests):
-                    result = user_data._completed_requests.get()
-                    if i == 0:
-                        self.assertIs(type(result), InferenceServerException)
-                        continue
+                # The model sends the error and the success from two separate
+                # threads, so Triton does not order the two responses. On the
+                # model's first execution the error path is slower and the
+                # success can arrive first. Check the responses by content
+                # instead of by arrival position.
+                results = [
+                    user_data._completed_requests.get()
+                    for _ in range(number_of_requests)
+                ]
+                errors = [r for r in results if type(r) is InferenceServerException]
+                successes = [r for r in results if type(r) is not InferenceServerException]
+                self.assertEqual(
+                    len(errors), 1, "error: expected exactly one error response"
+                )
+                self.assertEqual(
+                    len(successes), 1, "error: expected exactly one successful response"
+                )
 
-                    print(result)
-                    output_data = result.as_numpy("OUT")
-                    self.assertIsNotNone(output_data, "error: expected 'OUT'")
-                    self.assertTrue(
-                        np.array_equal(output_data, input_datas[i]),
-                        "error: expected output {} to match input {}".format(
-                            output_data, input_datas[i]
-                        ),
-                    )
+                # Only the second request is processed successfully.
+                result = successes[0]
+                print(result)
+                output_data = result.as_numpy("OUT")
+                self.assertIsNotNone(output_data, "error: expected 'OUT'")
+                self.assertTrue(
+                    np.array_equal(output_data, input_datas[1]),
+                    "error: expected output {} to match input {}".format(
+                        output_data, input_datas[1]
+                    ),
+                )
 
     def test_decoupled_bls(self):
         # Test combinations of BLS and decoupled API in Python backend.
