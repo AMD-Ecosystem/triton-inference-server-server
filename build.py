@@ -3258,6 +3258,26 @@ def repo_agent_build(
         repoagent_repo(ra), repoagents[ra], ra, FLAGS.github_organization
     )
 
+    # Upstream repo agents download core from TRITON_REPO_ORGANIZATION.
+    # rocm10.2_r26.10 exists on github.com/ROCm, not on that organization.
+    # A local ~/triton_work core checkout is already passed as
+    # FETCHCONTENT_SOURCE_DIR_REPO-CORE and does not need this rewrite.
+    if FLAGS.enable_rocm and not any(
+        dest == "/mnt/core" for _, dest in rocm_local_src_bind_mounts()
+    ):
+        cmake_script.comment(
+            "Point repo-core at the ROCm core repo that carries this branch"
+        )
+        cmake_script.cmd(
+            (
+                "grep -q '${{TRITON_REPO_ORGANIZATION}}/core.git' {ra}/CMakeLists.txt && "
+                "sed -i 's#${{TRITON_REPO_ORGANIZATION}}/core.git#"
+                "https://github.com/ROCm/triton-inference-server-core.git#' "
+                "{ra}/CMakeLists.txt"
+            ).format(ra=ra),
+            check_exitcode=True,
+        )
+
     cmake_script.mkdir(repo_build_dir)
     cmake_script.cwd(repo_build_dir)
     cmake_script.cmake(repoagent_cmake_args(images, components, ra, repo_install_dir))
