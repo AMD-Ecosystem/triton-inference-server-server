@@ -3995,9 +3995,9 @@ if __name__ == "__main__":
             "bind-mounted into the build container. Used by the {} backend "
             "(ROCm).".format(what, what.split("_")[0]),
         )
-    # Default pin is onnxruntime/onnxruntime-ep-amdgpu@71e1b3d ("Cleanup pad
-    # slice overhead" #148 on main), which includes the #output_N-by-name remap.
-    # Pass --migraphx-ep-branch=main to follow the branch tip instead.
+    # Default pin is onnxruntime/onnxruntime-ep-amdgpu@b6f8b712 (HIP-graph
+    # multi-session capture, PR #195). Pass --migraphx-ep-branch=main to follow
+    # the branch tip instead.
     parser.add_argument(
         "--migraphx-ep-repo",
         required=False,
@@ -4010,10 +4010,10 @@ if __name__ == "__main__":
         "--migraphx-ep-branch",
         required=False,
         type=str,
-        default="71e1b3d9345044b574fddeb9d53b91dd5fdb39be",
+        default="b6f8b7126efe897088e9e3f9fcbcd7603773f10e",
         help="MIGraphX plugin EP (onnxruntime-ep-amdgpu) git branch, tag, or "
-        "commit when building from source. Default is commit 71e1b3d "
-        "(Cleanup pad slice overhead #148 on main). Pass 'main' to follow "
+        "commit when building from source. Default is commit b6f8b712 "
+        "(HIP-graph multi-session capture #195). Pass 'main' to follow "
         "the branch tip. Used by onnxruntime backend.",
     )
     parser.add_argument(
